@@ -18,13 +18,12 @@ node scripts/agent.mjs explore --runner opencode --dry-run
 node scripts/agent.mjs explore --runner opencode
 ```
 
-The example below is the original Claude Code workflow for SPEC-001, which is
-already implemented on `main`. For a fresh cycle, see SPEC-002 in the [run
-instructions](docs/INSTRUCTIONS.md#start-a-new-cycle-with-opencode).
+`main` contains only the harness and the specs. Every tool runs the specs on its own branches
+(`claude/...`, `opencode/...`, `baseline/...`); see the [run instructions](docs/INSTRUCTIONS.md#experiment-plan-branches).
 
 ```bash
 node scripts/agent.mjs explore                 # agent explores the existing app
-git checkout -b feature/spec-001-goals
+git checkout -b claude/spec-001-goals main
 node scripts/agent.mjs tester                  # spec → acceptance tests (locked)
 node scripts/agent.mjs implementer --budget 10 # code until the tests are green
 node scripts/agent.mjs verifier                # clicks through the UI scenarios (Playwright MCP)

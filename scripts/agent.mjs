@@ -357,7 +357,7 @@ async function main() {
 
   const branch = currentBranch();
   if (["tester", "implementer"].includes(agent) && branch === "main")
-    die(`You are on 'main'. First run:  git checkout -b feature/spec-${specId}`);
+    die(`You are on 'main'. First run:  git checkout -b claude/spec-${specId} main  (or opencode/spec-${specId})`);
   if (agent === "baseline" && !branch.startsWith("baseline/"))
     die(`Baseline must run on its own branch from main:  git checkout main && git checkout -b baseline/spec-${specId}`);
 

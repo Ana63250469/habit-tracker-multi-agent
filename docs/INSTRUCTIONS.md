@@ -58,35 +58,41 @@ node scripts/agent.mjs explore
 A browser opens and the agent clicks through the app by itself. This also checks that Playwright MCP works.
 The result is `runs/explore/<run>/report.md` with screenshots. You can use it for the AS-IS part of the report.
 
-### Start a new cycle with OpenCode
+---
 
-SPEC-001 is already implemented on `main`. If your remote has the prepared
-`origin/feature/spec-002-progress` branch, switch to it (or use
-`git switch feature/spec-002-progress` if you already have it locally):
+## Experiment plan: branches
 
-```bash
-git switch --track origin/feature/spec-002-progress
-node scripts/agent.mjs tester --runner opencode --spec specs/002-progress
-node scripts/agent.mjs implementer --runner opencode --spec specs/002-progress
-node scripts/agent.mjs verifier --runner opencode --spec specs/002-progress
-node scripts/agent.mjs metrics
+`main` holds only the harness and the specs, no feature code. Each tool runs both specs on its own branches.
+SPEC-002 builds on SPEC-001, so its branch starts from the SPEC-001 branch of the same tool:
+
+```
+main ─┬─ claude/spec-001-goals ──── claude/spec-002-progress
+      ├─ opencode/spec-001-goals ── opencode/spec-002-progress
+      └─ baseline/spec-001-goals                      (single agent, for comparison)
 ```
 
-The runner changes must be available on the feature branch before running
-these commands there. Review `runs/002-progress/<run>/report.md` after each
-step. If the verifier finds a problem, repeat the implementer command with
-`--feedback runs/002-progress/<verifier-run>/report.md`, then run the verifier again.
-If OpenCode stops without a final response, the runner tries to continue the
-same session up to twice. The verifier saves results after each scenario.
-An incomplete `verification.json` is still a failed verification; see
-`checks.json` and the run transcript for details.
+Add `--runner opencode` to every agent command on the `opencode/...` branches.
+Without it, the runner uses Claude Code.
+
+> Before an implementer or baseline run on a different branch, delete your local dev database
+> (`app/server/prisma/prisma/dev.db`). Otherwise Prisma stops because of migrations from the other branch.
+
+If OpenCode stops without a final response, the runner tries to continue the same session up to twice.
+An incomplete `verification.json` is still a failed verification; see `checks.json` and the run transcript.
 
 ---
 
-## 2. Cycle for SPEC-001 (goals)
+## 2. One cycle (example: SPEC-001 with Claude Code)
 
 ```bash
-git checkout -b feature/spec-001-goals
+git checkout -b claude/spec-001-goals main
+```
+
+For SPEC-002, continue from the SPEC-001 branch and add `--spec specs/002-progress` to every command:
+
+```bash
+git checkout -b claude/spec-002-progress claude/spec-001-goals
+node scripts/agent.mjs tester --spec specs/002-progress
 ```
 
 ### Step 1: Tester
@@ -131,8 +137,7 @@ The result is `runs/001-goals/<run>/report.md`, `verification.json` and `screens
 ### Step 4: Review and PR (human)
 ```bash
 node scripts/agent.mjs metrics          # table of all runs: time, tokens, cost, results
-git push -u origin feature/spec-001-goals
-gh pr create --title "SPEC-001: Habit goals" --body "Evidence: runs/001-goals/ (tests, verifier report, screenshots, metrics)"
+git push -u origin claude/spec-001-goals
 ```
 You accept the change based on **evidence**, not by reading all the code:
 - the tests are green;
@@ -146,9 +151,8 @@ You accept the change based on **evidence**, not by reading all the code:
 
 Let **a single agent** implement the same spec, without the tester and the verifier. Then evaluate it with the same tests:
 ```bash
-git checkout main
-git checkout -b baseline/spec-001-goals
-node scripts/agent.mjs baseline --tests-from feature/spec-001-goals --budget 10
+git checkout -b baseline/spec-001-goals main
+node scripts/agent.mjs baseline --tests-from claude/spec-001-goals --budget 10
 node scripts/agent.mjs verifier          # same UI scenarios
 node scripts/agent.mjs metrics
 ```
@@ -189,4 +193,4 @@ From these columns you get:
 | `EPERM` during `prisma generate` | On Windows, stop all Node processes running the app. |
 | The verifier does not open a browser | Install Chrome or run `npx playwright install chrome`. |
 | Claude Code runs out of budget | Raise it, e.g. `--budget 15`. |
-| `You are on 'main'` | `git checkout -b feature/spec-001-goals` |
+| `You are on 'main'` | `git checkout -b claude/spec-001-goals main` |
