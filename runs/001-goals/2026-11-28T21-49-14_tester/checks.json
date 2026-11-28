@@ -1,0 +1,10 @@
+{
+  "agent_execution": "ok",
+  "protected_tests": "locked (4 files)",
+  "tests_passed": 0,
+  "tests_failed": 40,
+  "tests_skipped": 0,
+  "test_execution": "ok",
+  "tests": "FAILED",
+  "note": "All acceptance tests failed before implementation; review that they failed because the feature is missing."
+}
