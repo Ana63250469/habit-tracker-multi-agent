@@ -1,0 +1,65 @@
+[
+  {
+    "id": "UI1",
+    "status": "PASS",
+    "expected": "URL /goals; rows Run, Read with No goal; no Old",
+    "observed": "URL http://localhost:5173/goals; Goals link in SideNav and BottomNav after Habits with lucide-target icon; rows Run and Read in same order as Habits page, each with color dot, emoji, name, 'No goal', 'Set goal'; archived habit Old not shown",
+    "screenshot": "UI1.png"
+  },
+  {
+    "id": "UI2",
+    "status": "PASS",
+    "expected": "Modal closes; 3 times per week; buttons Edit and Remove",
+    "observed": "Set goal opened modal with Period Weekly (default), Target 1 (default), Save/Cancel; after entering Weekly, 3 and Save the modal closed; Run row shows '3 times per week' with buttons Edit and Remove; no page reload",
+    "screenshot": "UI2.png"
+  },
+  {
+    "id": "UI3",
+    "status": "PASS",
+    "expected": "Run still shows 3 times per week",
+    "observed": "After full page reload of /goals, Run row still shows '3 times per week' with Edit and Remove; goal persisted",
+    "screenshot": "UI3.png"
+  },
+  {
+    "id": "UI4",
+    "status": "PASS",
+    "expected": "Form pre-filled with Weekly, 3",
+    "observed": "Edit opened 'Edit goal' modal; Period combobox has Weekly selected; Target spinbutton value is 3; Save/Cancel buttons present",
+    "screenshot": "UI4.png"
+  },
+  {
+    "id": "UI5",
+    "status": "PASS",
+    "expected": "12 times per month",
+    "observed": "Changed Period to Monthly and Target to 12, Save closed modal; Run row shows '12 times per month'; no page reload",
+    "screenshot": "UI5.png"
+  },
+  {
+    "id": "UI6",
+    "status": "PASS",
+    "expected": "Error Weekly goal must be between 1 and 7; modal stays open",
+    "observed": "Weekly 8 + Save shows 'Weekly goal must be between 1 and 7' (data-testid=goal-error); dialog remains open; nothing saved (Read still 'No goal')",
+    "screenshot": "UI6.png"
+  },
+  {
+    "id": "UI7",
+    "status": "PASS",
+    "expected": "Read still shows No goal",
+    "observed": "Cancel closed the modal; Read row still shows 'No goal' with 'Set goal'; no changes saved; Run goal unaffected",
+    "screenshot": "UI7.png"
+  },
+  {
+    "id": "UI8",
+    "status": "PASS",
+    "expected": "Run shows No goal",
+    "observed": "Remove triggered window.confirm 'Remove goal for \"Run\"?'; on OK the goal was deleted; Run row shows 'No goal' with 'Set goal'; no page reload",
+    "screenshot": "UI8.png"
+  },
+  {
+    "id": "UI9",
+    "status": "PASS",
+    "expected": "All pages work as before; no console errors",
+    "observed": "Today (/), Week (/week), Month (/month), Habits (/habits) all render correctly; habit lists, nav, archived section intact; console has 0 errors and 0 warnings",
+    "screenshot": "UI9.png"
+  }
+]
