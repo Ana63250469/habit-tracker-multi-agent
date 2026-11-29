@@ -1,0 +1,65 @@
+[
+  {
+    "id": "UI1",
+    "status": "PASS",
+    "expected": "URL /goals; rows `Run`, `Read` with `No goal`; no `Old`",
+    "observed": "Clicking `Goals` in SideNav navigated to http://localhost:5173/goals. Page heading `Goals`; two rows: `🏃 Run` with `No goal` + `Set goal` button, `📚 Read` with `No goal` + `Set goal` button. The archived habit `Old` is not listed. Order matches the Habits page (Run, Read).",
+    "screenshot": "screenshots/UI1.png"
+  },
+  {
+    "id": "UI2",
+    "status": "PASS",
+    "expected": "Modal closes; `3 times per week`; buttons `Edit` and `Remove`",
+    "observed": "`Set goal` opened a modal titled `Set goal` with Period=Weekly (default) and Target=1 (default). Set Target to 3 and clicked `Save`: the modal closed and the Run row updated in place (no reload) to `3 times per week` with `Edit` and `Remove` buttons.",
+    "screenshot": "screenshots/UI2.png"
+  },
+  {
+    "id": "UI3",
+    "status": "PASS",
+    "expected": "`Run` still shows `3 times per week`",
+    "observed": "After a full page reload of /goals, the Run row still shows `3 times per week` with `Edit` and `Remove`; the goal is persisted server-side.",
+    "screenshot": "screenshots/UI3.png"
+  },
+  {
+    "id": "UI4",
+    "status": "PASS",
+    "expected": "Form pre-filled with Weekly, 3",
+    "observed": "`Edit` on the Run row opened the modal titled `Edit goal` with Period select on `Weekly` (selected) and Target input pre-filled with `3`.",
+    "screenshot": "screenshots/UI4.png"
+  },
+  {
+    "id": "UI5",
+    "status": "PASS",
+    "expected": "`12 times per month`",
+    "observed": "Changed Period to `Monthly` and Target to 12, clicked `Save`: the modal closed and the Run row shows `12 times per month`.",
+    "screenshot": "screenshots/UI5.png"
+  },
+  {
+    "id": "UI6",
+    "status": "PASS",
+    "expected": "Error `Weekly goal must be between 1 and 7`; modal stays open",
+    "observed": "`Set goal` on Read, Period=Weekly, Target=8, `Save`: the modal stayed open and displayed exactly `Weekly goal must be between 1 and 7`. The Read row was unchanged (`No goal`); no browser-native validation message appeared.",
+    "screenshot": "screenshots/UI6.png"
+  },
+  {
+    "id": "UI7",
+    "status": "PASS",
+    "expected": "`Read` still shows `No goal`",
+    "observed": "`Cancel` closed the modal and the Read row still shows `No goal` with a `Set goal` button; nothing was saved.",
+    "screenshot": "screenshots/UI7.png"
+  },
+  {
+    "id": "UI8",
+    "status": "PASS",
+    "expected": "`Run` shows `No goal`",
+    "observed": "`Remove` on the Run row raised a confirm dialog with the exact message `Remove goal for \"Run\"?`. After OK the row updated immediately to `No goal` with a `Set goal` button.",
+    "screenshot": "screenshots/UI8.png"
+  },
+  {
+    "id": "UI9",
+    "status": "PASS",
+    "expected": "All pages work as before; no console errors",
+    "observed": "Opened Today (/), Week (/week), Month (/month) and Habits (/habits): all rendered normally (Today shows Run and Read with Log buttons; Habits shows Run and Read active plus the archived `Old` with Restore/Delete). Console across the whole session: 6 messages, 0 errors, 0 warnings.",
+    "screenshot": "screenshots/UI9.png"
+  }
+]
