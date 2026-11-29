@@ -9,6 +9,17 @@ export interface Habit {
   updatedAt: string;
 }
 
+export type GoalPeriod = "WEEKLY" | "MONTHLY";
+
+export interface Goal {
+  id: string;
+  habitId: string;
+  period: GoalPeriod;
+  targetCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface HabitEntry {
   id: string;
   habitId: string;
