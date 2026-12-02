@@ -1,0 +1,14 @@
+{
+  "result": "All UI scenarios verified. Summary:\n\n- **UI1–UI9 all PASS** (details in `runs/001-goals/2026-11-29T12-06-32_verifier/verification.json`, table + summary in `report.md`, screenshots `UI1.png`–`UI9.png` in `screenshots/`).\n- `/goals` page: Goals nav (SideNav + BottomNav, `Target` icon, after Habits), active habits in Habits order, color dot + emoji + name, `No goal` / `{n} times per week|month`, `Set goal` / `Edit` / `Remove`.\n- Modal: `Period` Weekly/Monthly (default Weekly), `Target` number (default 1), `Save`/`Cancel`, pre-filled on edit, `noValidate`, `Weekly goal must be between 1 and 7` shown with modal staying open and nothing saved, `Enter a whole number` / `Monthly goal must be between 1 and 31` per spec.\n- Persistence across reload; immediate update without page reload; `Remove` → `window.confirm('Remove goal for \"{name}\"?')` → `No goal`.\n- Today, Week, Month, Habits unaffected; console: 0 errors, 0 warnings (only React DevTools info).\n- Spec testids verified; no app code read or modified; outputs written only to the run directory.\n\nRESULT: ALL_PASS",
+  "is_error": false,
+  "duration_ms": 282063,
+  "num_turns": 83,
+  "usage": {
+    "input_tokens": 58601,
+    "output_tokens": 11999,
+    "cache_read_input_tokens": 2798080,
+    "cache_creation_input_tokens": 0
+  },
+  "reasoning_tokens": 3857,
+  "total_cost_usd": 0
+}
