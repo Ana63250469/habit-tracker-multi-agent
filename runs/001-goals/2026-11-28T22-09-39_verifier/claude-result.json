@@ -1,0 +1,117 @@
+{
+  "duration_api_ms": 131487,
+  "stop_reason": "end_turn",
+  "total_cost_usd": 1.8039130000000003,
+  "usage": {
+    "input_tokens": 112,
+    "cache_creation_input_tokens": 51938,
+    "cache_read_input_tokens": 2116446,
+    "output_tokens": 9030,
+    "output_tokens_details": {
+      "thinking_tokens": 575
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 51938,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 408,
+        "cache_read_input_tokens": 50435,
+        "cache_creation_input_tokens": 1503,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 1503
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-opus-5": {
+      "inputTokens": 112,
+      "outputTokens": 9030,
+      "cacheReadInputTokens": 2116446,
+      "cacheCreationInputTokens": 51938,
+      "webSearchRequests": 0,
+      "costUSD": 1.8039130000000003,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 64000,
+      "thinkingTokens": 575,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 51938,
+      "canonicalModel": "claude-opus-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 58,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "All nine UI scenarios (UI1–UI9) pass. Evidence written to the run directory:\n\n- `verification.json` — one object per scenario with expected/observed and screenshot name\n- `report.md` — results table plus a summary for review\n- `screenshots/UI1.png` … `UI9.png`\n\nHighlights: the `Goals` page sits in the nav after `Habits`, lists only active habits (`Old` correctly hidden), the exact goal texts `No goal` / `3 times per week` / `12 times per month` appeared, rows updated without a reload and survived one, the invalid weekly save showed exactly `Weekly goal must be between 1 and 7` with the modal still open and nothing saved, `Remove` used exactly `Remove goal for \"Run\"?`, and Today/Week/Month/Habits still work with 0 console errors and 0 warnings for the whole session.\n\nTwo things the scenario table doesn't exercise, so I didn't verify them: the singular `1 time per week` / `1 time per month` texts, the `Enter a whole number` and monthly-range messages, the `No habits yet.` empty state, and the archive/unarchive round-trip with a goal. These are noted in the report.\n\nRESULT: ALL_PASS",
+  "ttft_ms": 1539,
+  "type": "result",
+  "duration_ms": 148043,
+  "ttft_stream_ms": 1099,
+  "time_to_request_ms": 102,
+  "first_content_frame_ms": 1100,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+    "claude-opus-5": {
+      "inputTokens": 112,
+      "outputTokens": 9030,
+      "cacheReadInputTokens": 2116446,
+      "cacheCreationInputTokens": 51938,
+      "webSearchRequests": 0,
+      "costUSD": 1.8039130000000003,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 64000,
+      "thinkingTokens": 575,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 51938,
+      "canonicalModel": "claude-opus-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  }
+}
