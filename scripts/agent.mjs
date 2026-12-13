@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Runner for ONE agent run (no orchestrator: a human starts each step and reviews the result).
+// Runner for one agent call. The S4 workflow uses it to run agents and collect evidence.
 //
 //   node scripts/agent.mjs <explore|tester|implementer|verifier|baseline> [options]
 //   node scripts/agent.mjs metrics
@@ -11,13 +11,13 @@
 //   --budget <usd>        Claude Code only: max spend for this run (default: 5)
 //   --no-commit           do not commit the result
 //   --tests-from <branch> (baseline only) bring acceptance tests from this branch and run them
-//   --feedback <file>     (implementer) add e.g. a verifier report to the prompt for the next cycle
+//   --feedback <file>     add a workflow handoff or a report to the agent prompt
 //   --dry-run             prepare everything (and start/stop the app for browser agents) without calling a model
 //
 // Builds the prompt, runs one agent, then checks and records the result.
 
 import { spawn, spawnSync } from "node:child_process";
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -27,7 +27,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const APP = path.join(ROOT, "app");
 const SERVER = path.join(APP, "server");
 const IS_WIN = process.platform === "win32";
-const AGENTS = ["explore", "tester", "implementer", "verifier", "baseline"];
+const AGENTS = ["explore", "tester", "implementer", "verifier", "baseline", "orchestrator"];
 const PROTECTED_DIRS = ["app/server/tests/acceptance", "app/server/tests/support"];
 const METRICS = path.join(ROOT, "runs", "metrics.csv");
 const METRIC_COLUMNS = [
@@ -74,6 +74,49 @@ function checksum(dirs) {
   dirs.forEach((d) => walk(path.join(ROOT, d)));
   files.sort().forEach((f) => hash.update(rel(f)).update(fs.readFileSync(f)));
   return { hash: hash.digest("hex"), count: files.length };
+}
+
+function gitOutput(args) {
+  const result = spawnSync("git", args, { cwd: ROOT, encoding: "utf8", maxBuffer: 8 * 1024 * 1024 });
+  if (result.status !== 0) throw new Error(result.error?.message ?? result.stderr.trim());
+  return result.stdout;
+}
+
+function roleSnapshot(agent, runDir) {
+  const ownRun = rel(runDir) + "/";
+  const files = new Set([
+    ...gitOutput(["ls-files", "-z", "--cached", "--others", "--exclude-standard"]).split("\0"),
+    ...gitOutput(["ls-files", "-z", "--others", "--ignored", "--exclude-standard", "--", "runs", "app/.env"]).split("\0")
+  ]);
+  const index = gitOutput(["ls-files", "--stage", "-z"]);
+  const protectedFiles = new Map();
+  for (const file of files) {
+    if (!file || file.startsWith(ownRun)) continue;
+    if (agent === "tester" && file.startsWith(PROTECTED_DIRS[0] + "/")) continue;
+    if (
+      agent === "implementer" &&
+      file.startsWith("app/") &&
+      !PROTECTED_DIRS.some(dir => file.startsWith(dir + "/")) &&
+      !file.startsWith("app/server/prisma/migrations/") &&
+      !["app/.env", "app/Dockerfile", "app/docker-compose.yml"].includes(file)
+    ) continue;
+    const filename = path.join(ROOT, file);
+    const stat = fs.lstatSync(filename, { throwIfNoEntry: false });
+    if (!stat) continue;
+    const hash = createHash("sha256").update(String(stat.mode));
+    if (stat.isSymbolicLink()) hash.update(fs.readlinkSync(filename));
+    else if (stat.isFile()) hash.update(fs.readFileSync(filename));
+    protectedFiles.set(file, hash.digest("hex"));
+  }
+  return { index, protectedFiles };
+}
+
+function roleViolations(agent, runDir, before) {
+  const after = roleSnapshot(agent, runDir);
+  const files = new Set([...before.protectedFiles.keys(), ...after.protectedFiles.keys()]);
+  const violations = [...files].filter(file => before.protectedFiles.get(file) !== after.protectedFiles.get(file));
+  if (before.index !== after.index) violations.push("Git index");
+  return violations.sort();
 }
 
 function runVitest(target, outFile) {
@@ -255,9 +298,11 @@ function runClaude({ prompt, settings, mcpConfig, model, budget, runDir }) {
   return new Promise((resolve) => {
     const args = [
       "-p", "--output-format", "stream-json", "--verbose",
-      "--settings", settings, "--mcp-config", mcpConfig, "--strict-mcp-config",
+      "--mcp-config", mcpConfig, "--strict-mcp-config",
       "--max-budget-usd", budget,
     ];
+    if (settings) args.push("--settings", settings);
+    else args.push("--tools", "");
     if (model) args.push("--model", model);
 
     const trace = fs.createWriteStream(path.join(runDir, "transcript.jsonl"));
@@ -337,6 +382,8 @@ async function main() {
   // --- preflight ---
   const { runner } = args;
   if (runner !== "claude" && runner !== "opencode") die("Use --runner claude or --runner opencode.");
+  if (agent === "orchestrator" && (runner !== "claude" || args.commit || !args.feedback))
+    die("The orchestrator role requires Claude, --no-commit and --feedback.");
   if (runner === "opencode" && args.budget !== undefined)
     die("--budget is only supported by Claude Code. OpenCode has no per-run spending limit in this runner.");
   if (runner === "opencode" && args.model && !/^[\w.@+-]+\/[\w./:@+-]+(?:#[\w.@+-]+)?$/.test(args.model))
@@ -371,7 +418,7 @@ async function main() {
   // --- run folder ---
   const stamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
   const group = agent === "explore" ? "explore" : specId;
-  const runId = `${stamp}_${agent}`;
+  const runId = `${stamp}_${agent}${args.resultFile ? `-${randomUUID()}` : ""}`;
   const runDir = path.join(ROOT, "runs", group, runId);
   fs.mkdirSync(runDir, { recursive: true });
   const attempt = readMetrics().filter((r) => r.spec === group && r.agent === agent).length + 1;
@@ -401,7 +448,7 @@ async function main() {
       ? "- After each completed UI scenario, save its result in `verification.json` and update `report.md`. Keep the JSON valid and include only scenarios you have actually checked."
       : "",
     args.feedback
-      ? `\n## Feedback from the previous cycle (fix these problems)\n\n${fs.readFileSync(path.resolve(args.feedback), "utf8")}`
+      ? `\n## Workflow context and handoff\n\n${fs.readFileSync(path.resolve(args.feedback), "utf8")}`
       : "",
     "\nStart now.",
   ].filter(Boolean).join("\n");
@@ -419,24 +466,34 @@ async function main() {
     return;
   }
   let result;
+  let violations;
   try {
+    const before = args.resultFile ? roleSnapshot(agent, runDir) : null;
     result = config
       ? await runOpenCode({ prompt, config, model: args.model, root: ROOT, runDir, log, summarizeInput })
       : await runClaude({
-          prompt, settings: path.join(ROOT, "agents", "settings", `${agent}.json`),
+          prompt, settings: agent === "orchestrator" ? null : path.join(ROOT, "agents", "settings", `${agent}.json`),
           mcpConfig, model: args.model, budget: args.budget ?? "5", runDir,
         });
+    if (before) violations = roleViolations(agent, runDir, before);
   } finally {
     if (stopApp) stopApp();
+  }
+  if (violations?.length) {
+    fs.writeFileSync(path.resolve(args.resultFile), JSON.stringify({ runDir: rel(runDir), violations }, null, 2));
+    return;
   }
   if (!result) die(`${runner} produced no result. See ${rel(runDir)}/transcript.jsonl`);
   // Drop account/session identifiers before saving: they are not needed as evidence.
   const { session_id, uuid, credential_expires_at, ...publicResult } = result;
   fs.writeFileSync(path.join(runDir, `${runner}-result.json`), JSON.stringify(publicResult, null, 2));
 
+  const resultPattern = agent === "orchestrator"
+    ? /(?:^|\n)RESULT: (START_TESTER|START_IMPLEMENTER|START_VERIFIER|RETRY_IMPLEMENTER|READY_FOR_HUMAN_REVIEW|PAUSE)$/
+    : /RESULT:\s*([A-Z_]+(?: \d+)?)/;
   const agentResult = result.is_error
     ? `ERROR_${result.subtype}`
-    : (String(result.result ?? "").match(/RESULT:\s*([A-Z_]+(?: \d+)?)/) ?? [])[1] ?? "NO_RESULT_LINE";
+    : String(result.result ?? "").trim().match(resultPattern)?.[1] ?? "NO_RESULT_LINE";
 
   // --- deterministic checks (the code decides, not the agent) ---
   log("\n• Running checks…");
@@ -525,6 +582,15 @@ async function main() {
   if (tokenCounts.every(Number.isFinite)) row.total_tokens = tokenCounts.reduce((sum, count) => sum + count, 0);
   appendMetrics(row);
   fs.writeFileSync(path.join(runDir, "metrics.json"), JSON.stringify(row, null, 2));
+
+  if (args.resultFile) {
+    fs.writeFileSync(path.resolve(args.resultFile), JSON.stringify({
+      runDir: rel(runDir),
+      result: agentResult,
+      checks,
+      protectedHash: checksum(PROTECTED_DIRS).hash,
+    }, null, 2));
+  }
 
   // --- commit (evidence + changes) ---
   const rejected = checks.protected_tests?.startsWith("CHANGED");
@@ -725,6 +791,7 @@ function checkVerification(
       );
     }
 
+    checks.verification_evidence = "complete";
     if (checks.ui_fail > 0) {
       throw new Error(
         `${checks.ui_fail} UI scenario(s) failed.`
@@ -792,6 +859,7 @@ function nextStep(agent, res, checks, specDir, runner) {
     return checks.verification !== "ok"
       ? "Verification failed or incomplete. See checks.json, transcript.jsonl, and any report or screenshots in the run directory."
       : "All checks passed. Next (human): review evidence, push the branch and open a PR (see docs/INSTRUCTIONS.md).";}
+  if (agent === "orchestrator") return "Orchestrator decision recorded.";
   return "Baseline done. Compare its metrics with the multi-agent runs: node scripts/agent.mjs metrics";
 }
 

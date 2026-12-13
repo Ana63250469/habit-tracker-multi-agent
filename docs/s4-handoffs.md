@@ -2,9 +2,9 @@
 
 A human approves the spec and starts the workflow once. Tester, Implementer, and Verifier run in order on a feature branch. The workflow prepares a PR with evidence when the required checks pass. A human reviews the PR and decides whether to merge.
 
-The Orchestrator is the fourth agent. It reads the results from the Tester, Implementer, and Verifier, then chooses the next action from the options available at that stage. For example, after a failed UI check, it decides what feedback the Implementer needs. If the evidence is unclear or the spec needs a decision, it asks a human. The existing runner (`scripts/agent.mjs`) launches each specialist and collects its results. Code enforces the required checks and retry limits, and a human decides whether to merge the PR.
+The Orchestrator is the fourth agent. It starts the Tester, reviews each specialist's results, and decides whether to hand the work to the next specialist, request rework, or pause for a human. After verification, it hands the evidence to the human reviewer. `scripts/orchestrate.mjs` applies its decisions within test, build, and retry gates. `scripts/agent.mjs` executes one agent call and collects its results. A human decides whether to merge the PR.
 
-## Handoffs
+## Handoff design and planned extensions
 
 | Stage and outcome | Next action | Evidence passed on |
 | --- | --- | --- |
@@ -39,3 +39,39 @@ These are proposed checks for the coordinator. They can run with sample results 
 | The rework limit has been used up. | The workflow pauses with the latest failure and the run history. |
 | All checks pass against the same implementation revision. | The workflow prepares the PR and waits for human approval. |
 | The workflow resumes after the PR was created. | It reuses the existing PR. |
+
+## Running the first implementation
+
+On a clean feature branch with app dependencies installed and Claude Code
+authenticated, run from the repo root.
+
+```powershell
+node scripts/orchestrate.mjs --spec specs/001-goals
+```
+
+Choose the approved spec for the feature branch. The Orchestrator gets the
+spec and decides whether to start the Tester. It reviews each completed stage
+and provides instructions for the next specialist or the human reviewer.
+For a checked implementation or UI failure, it can request up to two rework attempts.
+A blocked stage, incomplete evidence or changed lock pauses the workflow
+and saves the reason. The run writes `state.json` and, on success, a
+`review.md` under `runs/<spec-id>/workflow-<id>/`. Use the review summary to
+prepare the PR after checking the working tree. This initial command keeps
+the changes local and requires manual recovery after a paused run.
+
+### Role boundaries in the automated workflow
+
+| Role | Receives | May change | Hands back |
+| --- | --- | --- | --- |
+| Tester | Approved spec | Acceptance tests and its own run evidence | Checked tests and the acceptance lock, or a spec question |
+| Implementer | Spec, locked tests, and previous failure evidence when available | App files within the role settings and its own run evidence. Locked tests and test helpers are protected. | Code, test results, and build results |
+| Verifier | Spec and running test app | Its own run evidence and test app data through the browser | Checked scenario outcomes and screenshots |
+| Orchestrator | Approved spec, available actions, and current stage evidence | No tool access | Next action and a handoff for a specialist or a human |
+
+The runner compares repository files and evidence before and after each
+automated agent call. It pauses on changes outside the role's file scope
+before running checks or advancing to the next role. This is a post-run
+check over tracked and non-ignored repository files, plus ignored run
+evidence and the app's local environment file. The role tool settings
+apply during a run. A repeated failure with the same app changes pauses
+the workflow for review.
