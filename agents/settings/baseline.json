@@ -1,6 +1,8 @@
 {
   "permissions": {
     "allow": [
+      "mcp__playwright",
+      "Bash(node scripts/agent.mjs baseline-app)",
       "Edit(./app/**)",
       "Edit(./runs/**)",
       "Bash(npm run *)",
