@@ -1,0 +1,15 @@
+$ npm --prefix app/server test
+# with the self-check file at app/server/tests/tmp-goals-check.test.ts (since removed)
+
+> habit-tracker-server@1.0.0 test
+> vitest run
+
+ RUN  v3.2.7 E:/MAG/ARH/habit-tracker-multi-agent/app/server
+
+ ✓ tests/tmp-goals-check.test.ts (9 tests) 911ms
+ ✓ tests/harness.test.ts (2 tests) 135ms
+
+ Test Files  2 passed (2)
+      Tests  11 passed (11)
+   Start at  09:31:32
+   Duration  11.20s (transform 165ms, setup 4.17s, collect 4.17s, tests 1.05s)

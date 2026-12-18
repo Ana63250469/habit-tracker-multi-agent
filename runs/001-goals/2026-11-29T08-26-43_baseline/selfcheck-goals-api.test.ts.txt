@@ -1,0 +1,14 @@
+The baseline's own API self-check lives in the repository, not here:
+
+    app/server/tests/tmp-goals-check.test.ts
+
+It covers the API acceptance criteria of SPEC-001 section 6 (1-8) and runs as part of
+
+    npm --prefix app/server test
+
+Result: 9 passed / 0 failed (see selfcheck-tests.log).
+
+Note: it is NOT the protected acceptance suite (app/server/tests/acceptance/, written by the
+tester agent in the multi-agent process). The baseline run has no tester, so it wrote and ran
+its own checks. The file kept its working name ("tmp-") because the baseline role is not
+allowed to delete or move files.
