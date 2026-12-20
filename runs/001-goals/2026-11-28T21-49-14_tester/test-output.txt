@@ -1,0 +1,94 @@
+
+> habit-tracker-server@1.0.0 test:acceptance
+> vitest run tests/acceptance
+
+
+[1m[46m RUN [49m[22m [36mv3.2.7 [39m[90mE:/MAG/ARH/habit-tracker-multi-agent/app/server[39m
+
+ [31m❯[39m tests/acceptance/001-goals.test.ts [2m([22m[2m40 tests[22m[2m | [22m[31m40 failed[39m[2m)[22m[33m 1930[2mms[22m[39m
+[31m   [31m×[31m SPEC-001 goals API[2m > [22mAC1: create and read a goal[2m > [22mAC1: POST a valid weekly goal returns 201 and the created goal[39m[32m 148[2mms[22m[39m
+[31m     → expected 404 to be 201 // Object.is equality[39m
+[31m   [31m×[31m SPEC-001 goals API[2m > [22mAC1: create and read a goal[2m > [22mAC1: GET /api/goals returns the goal that was created[39m[32m 56[2mms[22m[39m
+[31m     → goal setup failed: 404 {}[39m
+[31m   [31m×[31m SPEC-001 goals API[2m > [22mAC2: target validation on POST[2m > [22mAC2: rejects weekly target 0 with 400 VALIDATION_ERROR[39m[32m 47[2mms[22m[39m
+[31m     → expected 404 to be 400 // Object.is equality[39m
+[31m   [31m×[31m SPEC-001 goals API[2m > [22mAC2: target validation on POST[2m > [22mAC2: rejects weekly target 8 with 400 VALIDATION_ERROR[39m[32m 42[2mms[22m[39m
+[31m     → expected 404 to be 400 // Object.is equality[39m
+[31m   [31m×[31m SPEC-001 goals API[2m > [22mAC2: target validation on POST[2m > [22mAC2: rejects weekly target 2.5 with 400 VALIDATION_ERROR[39m[32m 41[2mms[22m[39m
+[31m     → expected 404 to be 400 // Object.is equality[39m
+[31m   [31m×[31m SPEC-001 goals API[2m > [22mAC2: target validation on POST[2m > [22mAC2: rejects monthly target 0 with 400 VALIDATION_ERROR[39m[32m 44[2mms[22m[39m
+[31m     → expected 404 to be 400 // Object.is equality[39m
+[31m   [31m×[31m SPEC-001 goals API[2m > [22mAC2: target validation on POST[2m > [22mAC2: rejects monthly target 32 with 400 VALIDATION_ERROR[39m[32m 46[2mms[22m[39m
+[31m     → expected 404 to be 400 // Object.is equality[39m
+[31m   [31m×[31m SPEC-001 goals API[2m > [22mAC2: target validation on POST[2m > [22mAC2: rejects a missing target (weekly) with 400 VALIDATION_ERROR[39m[32m 43[2mms[22m[39m
+[31m     → expected 404 to be 400 // Object.is equality[39m
+[31m   [31m×[31m SPEC-001 goals API[2m > [22mAC2: target validation on POST[2m > [22mAC2: rejects an invalid target without saving anything[39m[32m 44[2mms[22m[39m
+[31m     → expected 404 to be 200 // Object.is equality[39m
+[31m   [31m×[31m SPEC-001 goals API[2m > [22mAC2: target validation on POST[2m > [22mAC2: accepts boundary weekly target 1 with 201[39m[32m 41[2mms[22m[39m
+[31m     → expected 404 to be 201 // Object.is equality[39m
+[31m   [31m×[31m SPEC-001 goals API[2m > [22mAC2: target validation on POST[2m > [22mAC2: accepts boundary weekly target 7 with 201[39m[32m 40[2mms[22m[39m
+[31m     → expected 404 to be 201 // Object.is equality[39m
+[31m   [31m×[31m SPEC-001 goals API[2m > [22mAC2: target validation on POST[2m > [22mAC2: accepts boundary monthly target 1 with 201[39m[32m 41[2mms[22m[39m
+[31m     → expected 404 to be 201 // Object.is equality[39m
+[31m   [31m×[31m SPEC-001 goals API[2m > [22mAC2: target validation on POST[2m > [22mAC2: accepts boundary monthly target 31 with 201[39m[32m 43[2mms[22m[39m
+[31m     → expected 404 to be 201 // Object.is equality[39m
+[31m   [31m×[31m SPEC-001 goals API[2m > [22mAC3: period validation on POST[2m > [22mAC3: rejects an invalid period with 400 VALIDATION_ERROR[39m[32m 40[2mms[22m[39m
+[31m     → expected 404 to be 400 // Object.is equality[39m
+[31m   [31m×[31m SPEC-001 goals API[2m > [22mAC3: period validation on POST[2m > [22mAC3: rejects a missing period with 400 VALIDATION_ERROR[39m[32m 42[2mms[22m[39m
+[31m     → expected 404 to be 400 // Object.is equality[39m
+[31m   [31m×[31m SPEC-001 goals API[2m > [22mAC4: unknown habit and duplicate goal[2m > [22mAC4: POST for a non-existent habit returns 404 HABIT_NOT_FOUND[39m[32m 29[2mms[22m[39m
+[31m     → expected undefined to be null[39m
+[31m   [31m×[31m SPEC-001 goals API[2m > [22mAC4: unknown habit and duplicate goal[2m > [22mAC4: POST for a habit that already has a goal returns 409 GOAL_EXISTS[39m[32m 33[2mms[22m[39m
+[31m     → goal setup failed: 404 {}[39m
+[31m   [31m×[31m SPEC-001 goals API[2m > [22mAC4: unknown habit and duplicate goal[2m > [22mAC4: a rejected duplicate leaves the existing goal unchanged[39m[32m 63[2mms[22m[39m
+[31m     → goal setup failed: 404 {}[39m
+[31m   [31m×[31m SPEC-001 goals API[2m > [22mAC5: updating a goal[2m > [22mAC5: PUT changing only the target returns 200 with the new target[39m[32m 57[2mms[22m[39m
+[31m     → goal setup failed: 404 {}[39m
+[31m   [31m×[31m SPEC-001 goals API[2m > [22mAC5: updating a goal[2m > [22mAC5: PUT changing only the period returns 200 with the new period[39m[32m 45[2mms[22m[39m
+[31m     → goal setup failed: 404 {}[39m
+[31m   [31m×[31m SPEC-001 goals API[2m > [22mAC5: updating a goal[2m > [22mAC5: PUT changing period and target returns 200 and is persisted[39m[32m 40[2mms[22m[39m
+[31m     → goal setup failed: 404 {}[39m
+[31m   [31m×[31m SPEC-001 goals API[2m > [22mAC5: updating a goal[2m > [22mAC5: PUT {period: "WEEKLY"} on a MONTHLY 20 goal returns 400 VALIDATION_ERROR[39m[32m 38[2mms[22m[39m
+[31m     → goal setup failed: 404 {}[39m
+[31m   [31m×[31m SPEC-001 goals API[2m > [22mAC5: updating a goal[2m > [22mAC5: a rejected PUT {period: "WEEKLY"} leaves the MONTHLY 20 goal unchanged[39m[32m 43[2mms[22m[39m
+[31m     → goal setup failed: 404 {}[39m
+[31m   [31m×[31m SPEC-001 goals API[2m > [22mAC5: updating a goal[2m > [22mAC5: PUT with an out-of-range target for the resulting period returns 400 VALIDATION_ERROR[39m[32m 41[2mms[22m[39m
+[31m     → goal setup failed: 404 {}[39m
+[31m   [31m×[31m SPEC-001 goals API[2m > [22mAC5: updating a goal[2m > [22mAC5: PUT with an invalid period returns 400 VALIDATION_ERROR[39m[32m 41[2mms[22m[39m
+[31m     → goal setup failed: 404 {}[39m
+[31m   [31m×[31m SPEC-001 goals API[2m > [22mAC5: updating a goal[2m > [22mAC5: PUT MONTHLY 20 together with a valid weekly target returns 200[39m[32m 53[2mms[22m[39m
+[31m     → goal setup failed: 404 {}[39m
+[31m   [31m×[31m SPEC-001 goals API[2m > [22mAC6: deleting a goal and unknown ids[2m > [22mAC6: DELETE returns 200 { success: true } and the goal is gone[39m[32m 61[2mms[22m[39m
+[31m     → goal setup failed: 404 {}[39m
+[31m   [31m×[31m SPEC-001 goals API[2m > [22mAC6: deleting a goal and unknown ids[2m > [22mAC6: DELETE only removes the goal, not the habit[39m[32m 53[2mms[22m[39m
+[31m     → goal setup failed: 404 {}[39m
+[31m   [31m×[31m SPEC-001 goals API[2m > [22mAC6: deleting a goal and unknown ids[2m > [22mAC6: PUT an unknown goal id returns 404 GOAL_NOT_FOUND[39m[32m 36[2mms[22m[39m
+[31m     → expected undefined to be null[39m
+[31m   [31m×[31m SPEC-001 goals API[2m > [22mAC6: deleting a goal and unknown ids[2m > [22mAC6: DELETE an unknown goal id returns 404 GOAL_NOT_FOUND[39m[32m 25[2mms[22m[39m
+[31m     → expected undefined to be null[39m
+[31m   [31m×[31m SPEC-001 goals API[2m > [22mAC6: deleting a goal and unknown ids[2m > [22mAC6: DELETE an already deleted goal returns 404 GOAL_NOT_FOUND[39m[32m 37[2mms[22m[39m
+[31m     → goal setup failed: 404 {}[39m
+[31m   [31m×[31m SPEC-001 goals API[2m > [22mAC7: habit lifecycle[2m > [22mAC7: deleting a habit removes its goal[39m[32m 40[2mms[22m[39m
+[31m     → goal setup failed: 404 {}[39m
+[31m   [31m×[31m SPEC-001 goals API[2m > [22mAC7: habit lifecycle[2m > [22mAC7: deleting one habit keeps the goals of other habits[39m[32m 40[2mms[22m[39m
+[31m     → goal setup failed: 404 {}[39m
+[31m   [31m×[31m SPEC-001 goals API[2m > [22mAC7: habit lifecycle[2m > [22mAC7: archiving a habit keeps its goal and GET still returns it[39m[32m 55[2mms[22m[39m
+[31m     → goal setup failed: 404 {}[39m
+[31m   [31m×[31m SPEC-001 goals API[2m > [22mAC7: habit lifecycle[2m > [22mAC7: the goal is still there after unarchiving the habit[39m[32m 65[2mms[22m[39m
+[31m     → goal setup failed: 404 {}[39m
+[31m   [31m×[31m SPEC-001 goals API[2m > [22mAC8: authentication[2m > [22mAC8: GET /api/goals without a token returns 401[39m[32m 41[2mms[22m[39m
+[31m     → expected 404 to be 401 // Object.is equality[39m
+[31m   [31m×[31m SPEC-001 goals API[2m > [22mAC8: authentication[2m > [22mAC8: POST /api/goals without a token returns 401[39m[32m 48[2mms[22m[39m
+[31m     → expected 404 to be 401 // Object.is equality[39m
+[31m   [31m×[31m SPEC-001 goals API[2m > [22mAC8: authentication[2m > [22mAC8: PUT /api/goals/:id without a token returns 401[39m[32m 62[2mms[22m[39m
+[31m     → goal setup failed: 404 {}[39m
+[31m   [31m×[31m SPEC-001 goals API[2m > [22mAC8: authentication[2m > [22mAC8: DELETE /api/goals/:id without a token returns 401[39m[32m 73[2mms[22m[39m
+[31m     → goal setup failed: 404 {}[39m
+[31m   [31m×[31m SPEC-001 goals API[2m > [22mAC8: authentication[2m > [22mAC8: POST /api/goals with an invalid token returns 401[39m[32m 51[2mms[22m[39m
+[31m     → expected 404 to be 401 // Object.is equality[39m
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[31m40 failed[39m[22m[90m (40)[39m
+[2m   Start at [22m 22:51:43
+[2m   Duration [22m 6.76s[2m (transform 139ms, setup 0ms, collect 1.74s, tests 1.93s, environment 0ms, prepare 93ms)[22m
+
