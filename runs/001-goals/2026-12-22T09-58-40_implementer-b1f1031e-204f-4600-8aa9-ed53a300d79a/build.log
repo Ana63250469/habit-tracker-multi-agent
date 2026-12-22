@@ -1,0 +1,33 @@
+
+> habit-tracker@1.0.0 build
+> npm run build --workspace=server && npm run build --workspace=client
+
+
+> habit-tracker-server@1.0.0 build
+> tsc
+
+
+> habit-tracker-client@1.0.0 build
+> tsc && vite build
+
+vite v6.4.1 building for production...
+transforming...
+✓ 2204 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/registerSW.js                0.13 kB
+dist/manifest.webmanifest         0.63 kB
+dist/index.html                   0.85 kB │ gzip:   0.44 kB
+dist/assets/index-BtJGVatE.css   23.28 kB │ gzip:   4.85 kB
+dist/assets/index-8HvAlRK3.js   484.49 kB │ gzip: 151.13 kB
+✓ built in 1.94s
+
+PWA v0.21.2
+mode      generateSW
+precache  10 entries (496.83 KiB)
+files generated
+  dist/sw.js
+  dist/workbox-d3b13d6b.js
+Browserslist: browsers data (caniuse-lite) is 10 months old. Please run:
+  npx update-browserslist-db@latest
+  Why you should do it regularly: https://github.com/browserslist/update-db#readme

@@ -1,0 +1,118 @@
+{
+  "duration_api_ms": 88771,
+  "stop_reason": "end_turn",
+  "total_cost_usd": 0.849293,
+  "usage": {
+    "input_tokens": 28,
+    "cache_creation_input_tokens": 62202,
+    "cache_read_input_tokens": 607925,
+    "output_tokens": 11499,
+    "output_tokens_details": {
+      "thinking_tokens": 249
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 62202,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 409,
+        "cache_read_input_tokens": 71561,
+        "cache_creation_input_tokens": 2533,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 2533
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-opus-5-6": {
+      "inputTokens": 28,
+      "outputTokens": 11499,
+      "cacheReadInputTokens": 607925,
+      "cacheCreationInputTokens": 62202,
+      "webSearchRequests": 0,
+      "costUSD": 0.849293,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 249,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 62202,
+      "canonicalModel": "claude-opus-5-6",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 97,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "All nine UI scenarios (UI1–UI9) pass for SPEC-001 Habit Goals, with a screenshot saved for each.\n\n- **Goals flow:** setting, editing and removing a goal all work, and the rows update without a page reload. The goal texts, the weekly range error and the confirm dialog match the spec exactly.\n- **Navigation and test ids:** `Goals` comes after `Habits` in both the side and bottom navigation. All `data-testid`s from section 7 are present.\n- **Existing pages:** Today, Week, Month and Habits open and show the seed habits, with no console errors or warnings.\n\n**Limits for the reviewer:**\n- For UI9 I only opened the four pages. I did not test logging, editing, archiving or reordering.\n- For UI3 I reloaded by opening `/goals` again, not with the browser's reload button.\n- UI1–UI9 don't cover these spec behaviours, and I did not test them:\n  - the monthly range and `Enter a whole number` messages\n  - the singular text (`1 time per week`)\n  - the empty state\n  - a goal reappearing after unarchiving\n\nThe results are in `verification.json` and `report.md` in the run directory.\n\nRESULT: ALL_PASS",
+  "ttft_ms": 1869,
+  "type": "result",
+  "duration_ms": 92784,
+  "ttft_stream_ms": 1327,
+  "time_to_request_ms": 29,
+  "first_content_frame_ms": 1327,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+    "claude-opus-5-6": {
+      "inputTokens": 28,
+      "outputTokens": 11499,
+      "cacheReadInputTokens": 607925,
+      "cacheCreationInputTokens": 62202,
+      "webSearchRequests": 0,
+      "costUSD": 0.849293,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 249,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 62202,
+      "canonicalModel": "claude-opus-5-6",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "written_at": "2026-12-22T10:02:57.166Z"
+}

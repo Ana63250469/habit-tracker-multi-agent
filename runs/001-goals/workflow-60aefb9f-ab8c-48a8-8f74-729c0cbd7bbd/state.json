@@ -1,0 +1,94 @@
+{
+  "spec": "specs/001-goals",
+  "specHash": "52253cfca79d7437726ba9a36dd1591e7732bca273cabf05aa69d2fef8ca90bd",
+  "branch": "s4-spec-001-run",
+  "baseCommit": "61586d45fc953aa45320ee98a509519d13e553a3",
+  "status": "ready_for_review",
+  "reworkAttempts": 0,
+  "stages": [
+    {
+      "stage": "orchestrator",
+      "runDir": "runs/001-goals/2026-12-22T09-57-20_orchestrator-959dca80-0576-40a3-ad68-3d8f185ac51b",
+      "result": "START_TESTER",
+      "checks": {
+        "agent_execution": "ok"
+      },
+      "protectedHash": "2ebece74fb74f996eac03af6b5fc785d7c65fa91b8949477c264a6a11a3603f2"
+    },
+    {
+      "stage": "tester",
+      "runDir": "runs/001-goals/2026-12-22T09-57-30_tester-f9ea7721-e0be-4210-88a5-d4d13c10020d",
+      "result": "TESTS_WRITTEN",
+      "checks": {
+        "agent_execution": "ok",
+        "protected_tests": "locked (4 files)",
+        "tests_passed": 0,
+        "tests_failed": 36,
+        "tests_skipped": 0,
+        "test_execution": "ok",
+        "tests": "FAILED",
+        "note": "All acceptance tests failed before implementation; review that they failed because the feature is missing."
+      },
+      "protectedHash": "7ab0955f419968e6c3aa9c720e7c90d16180801c8d01c49a554550bdbc072fe9"
+    },
+    {
+      "stage": "orchestrator",
+      "runDir": "runs/001-goals/2026-12-22T09-58-29_orchestrator-d64d8deb-1ae2-4e42-a578-6555e5f5e1ba",
+      "result": "START_IMPLEMENTER",
+      "checks": {
+        "agent_execution": "ok"
+      },
+      "protectedHash": "7ab0955f419968e6c3aa9c720e7c90d16180801c8d01c49a554550bdbc072fe9"
+    },
+    {
+      "stage": "implementer",
+      "runDir": "runs/001-goals/2026-12-22T09-58-40_implementer-b1f1031e-204f-4600-8aa9-ed53a300d79a",
+      "result": "IMPLEMENTED",
+      "checks": {
+        "agent_execution": "ok",
+        "protected_tests": "unchanged",
+        "tests_passed": 38,
+        "tests_failed": 0,
+        "tests_skipped": 0,
+        "test_execution": "ok",
+        "tests": "ok",
+        "build": "ok"
+      },
+      "protectedHash": "7ab0955f419968e6c3aa9c720e7c90d16180801c8d01c49a554550bdbc072fe9"
+    },
+    {
+      "stage": "orchestrator",
+      "runDir": "runs/001-goals/2026-12-22T10-01-10_orchestrator-60bc6015-a4bb-4c2d-b283-ceb4c43f8ff7",
+      "result": "START_VERIFIER",
+      "checks": {
+        "agent_execution": "ok"
+      },
+      "protectedHash": "7ab0955f419968e6c3aa9c720e7c90d16180801c8d01c49a554550bdbc072fe9"
+    },
+    {
+      "stage": "verifier",
+      "runDir": "runs/001-goals/2026-12-22T10-01-18_verifier-a95decca-f478-4874-8235-3c80d8d6ef46",
+      "result": "ALL_PASS",
+      "checks": {
+        "agent_execution": "ok",
+        "ui_pass": 9,
+        "ui_fail": 0,
+        "verification": "ok",
+        "verification_evidence": "complete"
+      },
+      "protectedHash": "7ab0955f419968e6c3aa9c720e7c90d16180801c8d01c49a554550bdbc072fe9"
+    },
+    {
+      "stage": "orchestrator",
+      "runDir": "runs/001-goals/2026-12-22T10-02-57_orchestrator-5077cf21-7019-410f-ada8-e118d8824271",
+      "result": "READY_FOR_HUMAN_REVIEW",
+      "checks": {
+        "agent_execution": "ok"
+      },
+      "protectedHash": "7ab0955f419968e6c3aa9c720e7c90d16180801c8d01c49a554550bdbc072fe9"
+    }
+  ],
+  "currentStage": "orchestrator",
+  "protectedHash": "7ab0955f419968e6c3aa9c720e7c90d16180801c8d01c49a554550bdbc072fe9",
+  "implementationHash": "4a4c0772abe171b6b1c18bf9e2fe9694da0d09ee90fdd42c9d633c45514ba9ee"
+}

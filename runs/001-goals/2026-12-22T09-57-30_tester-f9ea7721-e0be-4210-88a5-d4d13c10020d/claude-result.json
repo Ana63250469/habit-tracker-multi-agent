@@ -1,0 +1,118 @@
+{
+  "duration_api_ms": 49275,
+  "stop_reason": "end_turn",
+  "total_cost_usd": 0.4102688,
+  "usage": {
+    "input_tokens": 8,
+    "cache_creation_input_tokens": 31965,
+    "cache_read_input_tokens": 112184,
+    "output_tokens": 6604,
+    "output_tokens_details": {
+      "thinking_tokens": 248
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 31965,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 341,
+        "cache_read_input_tokens": 42249,
+        "cache_creation_input_tokens": 1556,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 1556
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-opus-5-6": {
+      "inputTokens": 8,
+      "outputTokens": 6604,
+      "cacheReadInputTokens": 112184,
+      "cacheCreationInputTokens": 31965,
+      "webSearchRequests": 0,
+      "costUSD": 0.4102688,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 248,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 31965,
+      "canonicalModel": "claude-opus-5-6",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 9,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "The acceptance tests for SPEC-001 are written in `app/server/tests/acceptance/001-goals.test.ts`: 36 tests covering all eight API criteria.\n\nAll 36 fail, as expected before implementation. The cause is the missing `/api/goals` endpoints, not syntax, import or setup errors. The tests haven't been run against a working implementation yet.\n\nI found no blocking gaps in the spec. These minor points are in `report.md`:\n- **401 error code:** the spec doesn't name one, so the tests expect `UNAUTHORIZED`, which the existing `requireAuth` middleware returns.\n- **Not tested, because the spec doesn't define them:** the result of an empty `PUT {}`, and which error wins when a request has both an invalid body and an unknown id. The tests also accept `GET /api/goals` results in any order.\n- **Branch name:** the spec says `feature/spec-001-goals`, but this run uses `s4-spec-001-run`.\n\nRESULT: TESTS_WRITTEN",
+  "ttft_ms": 1973,
+  "type": "result",
+  "duration_ms": 54429,
+  "ttft_stream_ms": 1433,
+  "time_to_request_ms": 279,
+  "first_content_frame_ms": 1435,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+    "claude-opus-5-6": {
+      "inputTokens": 8,
+      "outputTokens": 6604,
+      "cacheReadInputTokens": 112184,
+      "cacheCreationInputTokens": 31965,
+      "webSearchRequests": 0,
+      "costUSD": 0.4102688,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 248,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 31965,
+      "canonicalModel": "claude-opus-5-6",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "written_at": "2026-12-22T09:58:25.216Z"
+}

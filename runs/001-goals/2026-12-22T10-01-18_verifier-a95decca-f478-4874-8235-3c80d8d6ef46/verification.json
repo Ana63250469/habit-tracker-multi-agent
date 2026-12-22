@@ -1,0 +1,65 @@
+[
+  {
+    "id": "UI1",
+    "status": "PASS",
+    "expected": "URL /goals; rows Run, Read with No goal; no Old",
+    "observed": "URL is /goals. Rows Run and Read both show 'No goal' and 'Set goal'. Old is not listed. Goals comes after Habits in the navigation.",
+    "screenshot": "UI1.png"
+  },
+  {
+    "id": "UI2",
+    "status": "PASS",
+    "expected": "Modal closes; '3 times per week'; buttons Edit and Remove",
+    "observed": "Modal closed. Run shows '3 times per week' with buttons Edit and Remove, without a page reload.",
+    "screenshot": "UI2.png"
+  },
+  {
+    "id": "UI3",
+    "status": "PASS",
+    "expected": "Run still shows '3 times per week'",
+    "observed": "After a full page load of /goals, Run still shows '3 times per week'.",
+    "screenshot": "UI3.png"
+  },
+  {
+    "id": "UI4",
+    "status": "PASS",
+    "expected": "Form pre-filled with Weekly, 3",
+    "observed": "Edit form opened with Period 'Weekly' and Target '3'.",
+    "screenshot": "UI4.png"
+  },
+  {
+    "id": "UI5",
+    "status": "PASS",
+    "expected": "'12 times per month'",
+    "observed": "Modal closed. Run shows '12 times per month', without a page reload.",
+    "screenshot": "UI5.png"
+  },
+  {
+    "id": "UI6",
+    "status": "PASS",
+    "expected": "Error 'Weekly goal must be between 1 and 7'; modal stays open",
+    "observed": "Error 'Weekly goal must be between 1 and 7' is shown and the modal stays open. No save request was sent.",
+    "screenshot": "UI6.png"
+  },
+  {
+    "id": "UI7",
+    "status": "PASS",
+    "expected": "Read still shows 'No goal'",
+    "observed": "Modal closed. Read still shows 'No goal'.",
+    "screenshot": "UI7.png"
+  },
+  {
+    "id": "UI8",
+    "status": "PASS",
+    "expected": "Run shows 'No goal'",
+    "observed": "Confirm dialog read 'Remove goal for \"Run\"?'. After OK, Run shows 'No goal' and 'Set goal', without a page reload.",
+    "screenshot": "UI8.png"
+  },
+  {
+    "id": "UI9",
+    "status": "PASS",
+    "expected": "All pages work as before; no console errors",
+    "observed": "Today, Week, Month and Habits all opened and showed the seed habits; Old is under Archived on Habits. No console errors or warnings in the session. Pages were opened only; logging, editing and archiving were not exercised. Extra screenshots: UI9-today.png, UI9-week.png, UI9-month.png.",
+    "screenshot": "UI9.png"
+  }
+]

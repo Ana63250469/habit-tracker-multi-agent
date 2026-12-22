@@ -1,0 +1,8 @@
+{
+  "runDir": "runs/001-goals/2026-12-22T09-57-20_orchestrator-959dca80-0576-40a3-ad68-3d8f185ac51b",
+  "result": "START_TESTER",
+  "checks": {
+    "agent_execution": "ok"
+  },
+  "protectedHash": "2ebece74fb74f996eac03af6b5fc785d7c65fa91b8949477c264a6a11a3603f2"
+}
