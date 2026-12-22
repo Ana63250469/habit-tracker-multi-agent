@@ -89,9 +89,11 @@ function roleSnapshot(agent, runDir) {
     ...gitOutput(["ls-files", "-z", "--others", "--ignored", "--exclude-standard", "--", "runs", "app/.env"]).split("\0")
   ]);
   const index = gitOutput(["ls-files", "--stage", "-z"]);
+  const tracked = new Set(gitOutput(["ls-files", "-z", "--cached"]).split("\0"));
   const protectedFiles = new Map();
   for (const file of files) {
     if (!file || file.startsWith(ownRun)) continue;
+    if (agent === "implementer" && file.startsWith("app/server/prisma/migrations/") && !tracked.has(file)) continue;
     if (agent === "tester" && file.startsWith(PROTECTED_DIRS[0] + "/")) continue;
     if (
       agent === "implementer" &&
