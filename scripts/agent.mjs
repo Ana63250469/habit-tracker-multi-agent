@@ -266,6 +266,8 @@ async function startApp(runDir, databaseUrl = "file:./e2e.db") {
   if ((await isUp("http://localhost:5173")) || (await isUp("http://localhost:3000/api/health")))
     die("Ports 5173/3000 are in use. Stop your own `npm run dev` first; the runner starts the app with test data.");
 
+  const dbFile = path.resolve(SERVER, "prisma", databaseUrl.replace(/^file:/, ""));
+  for (const file of [dbFile, `${dbFile}-journal`]) fs.rmSync(file, { force: true });
   const env = { ...process.env, DATABASE_URL: databaseUrl };
   log("• Preparing e2e database (migrate, generate, seed)…");
   for (const cmd of ["npx prisma migrate deploy", "npx prisma generate", "npx tsx tests/support/seed-e2e.ts"]) {
