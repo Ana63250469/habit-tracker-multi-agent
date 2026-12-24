@@ -262,11 +262,11 @@ async function isUp(url) {
   try { return (await fetch(url)).ok; } catch { return false; }
 }
 
-async function startApp(runDir) {
+async function startApp(runDir, databaseUrl = "file:./e2e.db") {
   if ((await isUp("http://localhost:5173")) || (await isUp("http://localhost:3000/api/health")))
     die("Ports 5173/3000 are in use. Stop your own `npm run dev` first; the runner starts the app with test data.");
 
-  const env = { ...process.env, DATABASE_URL: "file:./e2e.db" };
+  const env = { ...process.env, DATABASE_URL: databaseUrl };
   log("• Preparing e2e database (migrate, generate, seed)…");
   for (const cmd of ["npx prisma migrate deploy", "npx prisma generate", "npx tsx tests/support/seed-e2e.ts"]) {
     const r = sh(cmd, { cwd: SERVER, env });
@@ -376,6 +376,20 @@ async function main() {
   const args = parseArgs(process.argv.slice(2));
   const agent = args._[0];
   if (agent === "metrics") return printMetrics();
+  if (agent === "baseline-app") {
+    const runsDir = path.join(ROOT, "runs");
+    fs.mkdirSync(runsDir, { recursive: true });
+    const runDir = fs.mkdtempSync(path.join(runsDir, "baseline-app-"));
+    const databasePath = path.relative(
+      path.join(SERVER, "prisma"),
+      path.join(runDir, "browser.db")
+    ).split(path.sep).join("/");
+
+    process.once("SIGINT", () => process.exit(130));
+    process.once("SIGTERM", () => process.exit(143));
+    await startApp(runDir, `file:./${databasePath}`);
+    return;
+  }
   if (!AGENTS.includes(agent)) {
     log(fs.readFileSync(fileURLToPath(import.meta.url), "utf8").split("\n").slice(1, 15).join("\n").replace(/^\/\/ ?/gm, ""));
     process.exit(agent ? 1 : 0);
@@ -425,7 +439,8 @@ async function main() {
   fs.mkdirSync(runDir, { recursive: true });
   const attempt = readMetrics().filter((r) => r.spec === group && r.agent === agent).length + 1;
 
-  const usesBrowser = agent === "verifier" || agent === "explore";
+  const startsAppBeforeAgent = agent === "verifier" || agent === "explore";
+  const usesBrowser = startsAppBeforeAgent || agent === "baseline";
   const playwrightArgs = usesBrowser
     ? ["-y", "@playwright/mcp@0.0.84", "--isolated",
         "--output-dir", rel(path.join(runDir, "screenshots")), "--viewport-size", "1280,800"]
@@ -459,11 +474,11 @@ async function main() {
   log(`\n▶ ${agent.toUpperCase()} · ${runner} · spec ${group} · attempt ${attempt} · run ${runId}`);
   log(`  Trace: ${rel(runDir)}/transcript.jsonl\n`);
 
-  const stopApp = usesBrowser ? await startApp(runDir) : null;
+  const stopApp = startsAppBeforeAgent ? await startApp(runDir) : null;
   if (args.dryRun) {
     if (stopApp) stopApp();
     fs.rmSync(runDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
-    log("✔ Dry run OK: prompt and runner config prepared" + (usesBrowser ? "; app started and stopped" : "") + ".\n");
+    log("✔ Dry run OK: prompt and runner config prepared" + (startsAppBeforeAgent ? "; app started and stopped" : "") + ".\n");
     log(prompt);
     return;
   }
