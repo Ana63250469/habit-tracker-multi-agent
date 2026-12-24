@@ -255,7 +255,7 @@ Produce `verification.json` and `report.md` using the existing Verifier output f
   - `goal-progress-loading`
   - `goal-progress-error`
   - `goal-progress-retry`
-- Work on branch `feature/spec-002-progress`.
+- Agents do not create or switch branches. The human starts each run on its own branch (see `docs/INSTRUCTIONS.md`).
 - The Tester may create only the new SPEC-002 acceptance file and its run outputs.
   Do not modify SPEC-001 acceptance tests.
 - The Implementer must not modify acceptance tests or test-support files.
