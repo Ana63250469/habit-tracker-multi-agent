@@ -60,12 +60,13 @@ The result is `runs/explore/<run>/report.md` with screenshots. You can use it fo
 
 ## Experiment plan: branches
 
-`main` holds only the harness and the specs, no feature code. Each variant runs both specs on its own branches.
-SPEC-002 builds on SPEC-001, so its branch starts from the SPEC-001 branch of the same variant:
+`main` holds only the harness and the specs, no feature code. Each variant runs all specs on its own branches.
+Each spec builds on the previous one (SPEC-002 on SPEC-001, SPEC-003 on SPEC-002), so its branch starts
+from the previous spec's branch of the same variant:
 
 ```
-main ─┬─ s4/spec-001-goals ─────── s4/spec-002-progress   (S4 workflow)
-      └─ baseline/spec-001-goals ── baseline/spec-002-progress   (single agent, for comparison)
+main ─┬─ s4/spec-001-goals ─────── s4/spec-002-progress ─────── s4/spec-003-streaks         (S4 workflow)
+      └─ baseline/spec-001-goals ── baseline/spec-002-progress ── baseline/spec-003-streaks   (single agent)
 ```
 
 > Implementer and baseline use their own database (`app/server/prisma/agent-dev.db`). It is emptied

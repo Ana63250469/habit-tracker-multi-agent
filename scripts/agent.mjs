@@ -84,6 +84,8 @@ function gitOutput(args) {
 
 function roleSnapshot(agent, runDir) {
   const ownRun = rel(runDir) + "/";
+  // The tester may only write the acceptance file of the current spec (runs/<spec-id>/<run>).
+  const ownTests = `${PROTECTED_DIRS[0]}/${path.basename(path.dirname(runDir))}.test.ts`;
   const files = new Set([
     ...gitOutput(["ls-files", "-z", "--cached", "--others", "--exclude-standard"]).split("\0"),
     ...gitOutput(["ls-files", "-z", "--others", "--ignored", "--exclude-standard", "--", "runs", "app/.env"]).split("\0")
@@ -94,7 +96,7 @@ function roleSnapshot(agent, runDir) {
   for (const file of files) {
     if (!file || file.startsWith(ownRun)) continue;
     if (agent === "implementer" && file.startsWith("app/server/prisma/migrations/") && !tracked.has(file)) continue;
-    if (agent === "tester" && file.startsWith(PROTECTED_DIRS[0] + "/")) continue;
+    if (agent === "tester" && file === ownTests) continue;
     if (
       agent === "implementer" &&
       file.startsWith("app/") &&

@@ -88,7 +88,7 @@ The Verifier runs the scenarios in order with Playwright MCP. Save one screensho
 
 ## 6. Rules for agents
 
-- Work on `feature/spec-003-streaks` from a revision containing SPEC-001 and SPEC-002.
+- Agents do not create or switch branches. The human starts the run from the SPEC-002 branch of the same variant (see `docs/INSTRUCTIONS.md`).
 - Keep the streak calculation on the server and reuse the progress endpoint and query.
 - Add `data-testid="goal-streak-{habitId}"` to the label.
 - The Tester creates the new acceptance file and its run outputs. The Implementer leaves the acceptance and test-support files unchanged.
