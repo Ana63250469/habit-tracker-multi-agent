@@ -1,12 +1,18 @@
 # How to run the multi-agent process
 
-**You** write the spec. Then you start three agents **by hand**, one after another.
-After each step you look at the result and decide whether to continue (level S4).
+**You** write and approve the spec. The agents do the rest. There are three ways to run them:
+
+| Mode | What happens | What the human checks |
+| --- | --- | --- |
+| **S4 workflow** (main mode) | One command. The orchestrator runs tester → implementer → verifier and writes `review.md`. | Only the final result: `review.md` with the evidence, then the PR. |
+| **Manual mode** | You start the tester, implementer and verifier yourself, one after another. Useful for trying out one agent. | The result of every agent. |
+| **Baseline** | One agent implements the whole spec alone. Used only for comparison. | Nothing during the run. It is evaluated afterwards (section 4). |
 
 ```
-spec.md ──► TESTER ──► (review) ──► IMPLEMENTER ──► (review) ──► VERIFIER ──► (review) ──► PR
-              │                          ▲                            │
-              └─ questions about the spec └────── failure report ──────┘
+spec.md ──► TESTER ──► IMPLEMENTER ──► VERIFIER ──► review.md ──► (human) ──► PR
+              │              ▲              │
+              │              └── failure ───┘   up to 2 rework attempts
+              └─ spec questions: the workflow pauses for the human
 ```
 
 Every run saves its evidence in `runs/` and appends a metrics row to `runs/metrics.csv`.
@@ -58,7 +64,7 @@ The result is `runs/explore/<run>/report.md` with screenshots. You can use it fo
 SPEC-002 builds on SPEC-001, so its branch starts from the SPEC-001 branch of the same variant:
 
 ```
-main ─┬─ claude/spec-001-goals ──── claude/spec-002-progress     (S4: three agents)
+main ─┬─ s4/spec-001-goals ─────── s4/spec-002-progress   (S4 workflow)
       └─ baseline/spec-001-goals ── baseline/spec-002-progress   (single agent, for comparison)
 ```
 
@@ -69,16 +75,55 @@ An incomplete `verification.json` is still a failed verification; see `checks.js
 
 ---
 
-## 2. One cycle (example: SPEC-001 with Claude Code)
+## 2. S4 workflow (main mode)
+
+Start on a new branch from `main`, with a clean working tree:
+```bash
+git checkout -b s4/spec-001-goals main
+git status --short                     # must print nothing
+node scripts/orchestrate.mjs --spec specs/001-goals
+```
+Options: `--budget <usd>` is the limit **per agent** (default 5), `--model <name>` selects the Claude model.
+The script refuses to start on `main`, on a `baseline/...` branch or with uncommitted changes.
+
+What happens:
+1. The orchestrator reads the spec and starts the tester. The tests are locked.
+2. The implementer writes the code until the tests and the build pass. After a failed check or a verifier
+   failure it can try again, at most twice.
+3. The verifier checks UI1–UI9 in the browser.
+4. If everything passes, the workflow stops with `Ready for human review`.
+
+Results: `runs/<spec-id>/workflow-<id>/state.json` and `review.md`. Every agent call has its own folder
+next to it, with its report, checks and metrics.
+
+**The agents do not commit.** Their changes stay in your working tree. Read `review.md` (checks, UI results,
+screenshots, open points), then commit, push and open a PR yourself:
+```bash
+git add -A app runs
+git commit -m "SPEC-001 via S4 workflow: ready for review"
+git push -u origin s4/spec-001-goals
+```
+
+**If the workflow pauses** (`Paused: <reason>`), read the reason and the evidence in the workflow folder.
+Save the evidence if you need it, clean the working tree with `git stash push -u`, fix the cause and start again.
+Test databases are reset automatically, so you do not need to delete them.
+
+The handoff rules are described in [s4-handoffs.md](s4-handoffs.md).
+
+---
+
+## 3. Manual mode: one agent at a time
+
+Use this mode to try out or debug a single agent. For the experiments, use the S4 workflow (section 2).
 
 ```bash
-git checkout -b claude/spec-001-goals main
+git checkout -b s4/spec-001-goals main
 ```
 
 For SPEC-002, continue from the SPEC-001 branch and add `--spec specs/002-progress` to every command:
 
 ```bash
-git checkout -b claude/spec-002-progress claude/spec-001-goals
+git checkout -b s4/spec-002-progress s4/spec-001-goals
 node scripts/agent.mjs tester --spec specs/002-progress
 ```
 
@@ -124,7 +169,7 @@ The result is `runs/001-goals/<run>/report.md`, `verification.json` and `screens
 ### Step 4: Review and PR (human)
 ```bash
 node scripts/agent.mjs metrics          # table of all runs: time, tokens, cost, results
-git push -u origin claude/spec-001-goals
+git push -u origin s4/spec-001-goals
 ```
 You accept the change based on **evidence**, not by reading all the code:
 - the tests are green;
@@ -134,7 +179,7 @@ You accept the change based on **evidence**, not by reading all the code:
 
 ---
 
-## 3. Comparison: single agent (baseline) vs. S4, for the report
+## 4. Comparison: single agent (baseline) vs. S4, for the report
 
 A **single agent** implements the same spec on its own branch, from the same `main` commit as the S4 run:
 ```bash
@@ -181,8 +226,11 @@ From these columns you get:
 
 | Problem | Fix |
 | --- | --- |
+| `Start with a clean working tree` | Commit your changes or put them aside with `git stash push -u`. |
+| `Start from a dedicated feature branch` | `git checkout -b s4/spec-001-goals main` |
+| `Paused: ...` | Read the reason and `state.json` in `runs/<spec-id>/workflow-<id>/` (see section 2). |
 | `Ports 5173/3000 are in use` | Stop your own `npm run dev`. |
 | `EPERM` during `prisma generate` | On Windows, stop all Node processes running the app. |
 | The verifier does not open a browser | Install Chrome or run `npx playwright install chrome`. |
 | Claude Code runs out of budget | Raise it, e.g. `--budget 15`. |
-| `You are on 'main'` | `git checkout -b claude/spec-001-goals main` |
+| `You are on 'main'` | `git checkout -b s4/spec-001-goals main` |
