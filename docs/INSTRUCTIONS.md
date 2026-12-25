@@ -16,18 +16,11 @@ Every run saves its evidence in `runs/` and appends a metrics row to `runs/metri
 ## 0. One-time setup (≈ 10 min)
 
 1. **Node.js 20+** and **Google Chrome**. Playwright MCP uses Chrome by default.
-2. **Choose an agent runner:**
-   - **[OpenCode v2](https://opencode.ai/docs/):** Check `opencode --version`.
-     Open `opencode`, connect a provider with `/connect` and select a model.
-     Add `--runner opencode` to each agent command. Optionally select a model
-     for one run with `--model provider/model`. OpenCode uses fresh sessions and
-     per-role permissions. `--budget` is Claude-only; OpenCode does not enforce
-     a spending limit for the run.
-   - **Claude Code** (the default if `--runner` is omitted):
-     ```bash
-     npm install -g @anthropic-ai/claude-code
-     claude          # run once and log in, then quit with /exit
-     ```
+2. **Claude Code:**
+   ```bash
+   npm install -g @anthropic-ai/claude-code
+   claude          # run once and log in, then quit with /exit
+   ```
 3. **App:**
    ```bash
    cd app
@@ -40,10 +33,9 @@ Every run saves its evidence in `runs/` and appends a metrics row to `runs/metri
 4. **Check.** Everything must be green or say "OK":
    ```bash
    npm --prefix app/server test
-   node scripts/agent.mjs explore --dry-run --runner opencode
+   node scripts/agent.mjs explore --dry-run
    ```
-   Omit `--runner opencode` if using Claude Code. A dry run starts and stops the
-   app, but does not connect to the model or launch a browser.
+   A dry run starts and stops the app, but does not connect to the model or launch a browser.
 
 > **Do not run** your own `npm run dev` while agents are running. For the verifier, the runner
 > starts the app itself with a separate test database, then stops it.
@@ -62,22 +54,17 @@ The result is `runs/explore/<run>/report.md` with screenshots. You can use it fo
 
 ## Experiment plan: branches
 
-`main` holds only the harness and the specs, no feature code. Each tool runs both specs on its own branches.
-SPEC-002 builds on SPEC-001, so its branch starts from the SPEC-001 branch of the same tool:
+`main` holds only the harness and the specs, no feature code. Each variant runs both specs on its own branches.
+SPEC-002 builds on SPEC-001, so its branch starts from the SPEC-001 branch of the same variant:
 
 ```
-main ─┬─ claude/spec-001-goals ──── claude/spec-002-progress
-      ├─ opencode/spec-001-goals ── opencode/spec-002-progress
-      └─ baseline/spec-001-goals                      (single agent, for comparison)
+main ─┬─ claude/spec-001-goals ──── claude/spec-002-progress     (S4: three agents)
+      └─ baseline/spec-001-goals ── baseline/spec-002-progress   (single agent, for comparison)
 ```
 
-Add `--runner opencode` to every agent command on the `opencode/...` branches.
-Without it, the runner uses Claude Code.
+> Implementer and baseline use their own database (`app/server/prisma/agent-dev.db`). It is emptied
+> when a new experiment starts (tester or baseline run). Your own `dev.db` is never used or deleted.
 
-> Before an implementer or baseline run on a different branch, delete your local dev database
-> (`app/server/prisma/prisma/dev.db`). Otherwise Prisma stops because of migrations from the other branch.
-
-If OpenCode stops without a final response, the runner tries to continue the same session up to twice.
 An incomplete `verification.json` is still a failed verification; see `checks.json` and the run transcript.
 
 ---
@@ -147,16 +134,25 @@ You accept the change based on **evidence**, not by reading all the code:
 
 ---
 
-## 3. Comparison (AS-IS vs. TO-BE), for the report
+## 3. Comparison: single agent (baseline) vs. S4, for the report
 
-Let **a single agent** implement the same spec, without the tester and the verifier. Then evaluate it with the same tests:
+A **single agent** implements the same spec on its own branch, from the same `main` commit as the S4 run:
 ```bash
 git checkout -b baseline/spec-001-goals main
-node scripts/agent.mjs baseline --tests-from claude/spec-001-goals --budget 10
-node scripts/agent.mjs verifier          # same UI scenarios
+node scripts/agent.mjs baseline --budget 10
 node scripts/agent.mjs metrics
 ```
-The metrics table shows both variants side by side: `agent = baseline` vs. `tester + implementer + verifier`.
+
+**Independent evaluation.** After development, both finished versions are checked the same way.
+Nothing from this evaluation goes back to the agents.
+
+- **API:** run the same hidden acceptance tests on both branches, tests that neither version saw while it
+  was built. For the baseline, `--tests-from <branch>` brings such tests in after the agent has finished.
+- **UI:** a fresh verifier run on each branch with `--no-commit`. Before each run, move `runs/` out of the
+  repository so the verifier cannot read earlier results, and use neutral branch names (`eval-a`, `eval-b`).
+- Decide **before** you start how many evaluation runs each version gets, and report every result.
+  Do not re-run only the runs that failed.
+- The agents' own tests show how each version worked. They are not part of the score.
 
 ---
 
@@ -168,16 +164,12 @@ The metrics table shows both variants side by side: `agent = baseline` vs. `test
 | Column | Meaning |
 | --- | --- |
 | `agent`, `attempt` | which agent, and which attempt for this spec |
-| `runner` | `claude` or `opencode` |
+| `runner` | always `claude` (older November runs may show `opencode`) |
 | `duration_s`, `turns` | how long the agent ran and how many steps it took |
 | `input/output/cache_*_tokens`, `total_tokens`, `cost_usd` | token usage and cost |
 | `agent_result` | what the agent reported (e.g. `TESTS_WRITTEN`, `FAILURES 2`) |
 | `tests_passed/failed`, `build`, `protected_tests` | checks run by the **runner** (code, not the agent) |
 | `ui_pass/ui_fail` | verifier results |
-
-Missing OpenCode metrics are recorded as unavailable. OpenCode turns count
-completed model steps, the token total includes reported reasoning tokens,
-and the cost shown is the amount reported by OpenCode.
 
 From these columns you get:
 - the number of **spec iterations** (tester runs);
