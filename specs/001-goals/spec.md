@@ -107,7 +107,7 @@ Seed data: user `test` / `test1234`; habits `Run` and `Read` (active) and `Old` 
 
 - Follow the existing structure: server `routes → controllers → services` with zod validation; client `api → hooks (TanStack Query) → pages`, with react-hook-form for forms.
 - Add these `data-testid`s: `goal-row-{habitId}`, `goal-text-{habitId}`, `goal-edit-{habitId}`, `goal-remove-{habitId}`, `goal-period`, `goal-target`, `goal-save`, `goal-cancel`, `goal-error`.
-- Work on branch `feature/spec-001-goals`.
+- Agents do not create or switch branches. The human starts each run on its own branch (see `docs/INSTRUCTIONS.md`).
 - The implementer **must not modify** `tests/acceptance/`.
 - Only test libraries may be added as new dependencies.
 - Do not touch `.env`, existing migrations, auth or Docker files.

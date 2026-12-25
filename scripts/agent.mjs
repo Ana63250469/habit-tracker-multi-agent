@@ -1,33 +1,31 @@
 #!/usr/bin/env node
-// Runner for ONE agent run (no orchestrator: a human starts each step and reviews the result).
+// Runner for one agent call. The S4 workflow uses it to run agents and collect evidence.
 //
 //   node scripts/agent.mjs <explore|tester|implementer|verifier|baseline> [options]
 //   node scripts/agent.mjs metrics
 //
 // Options:
 //   --spec <dir>          spec folder (default: specs/001-goals)
-//   --runner <name>       claude (default) or opencode (OpenCode v2)
-//   --model <name>        model for the selected runner (defaults to its configured model)
-//   --budget <usd>        Claude Code only: max spend for this run (default: 5)
+//   --model <name>        Claude model (defaults to your Claude Code model)
+//   --budget <usd>        max spend for this run in USD (default: 5)
 //   --no-commit           do not commit the result
 //   --tests-from <branch> (baseline only) bring acceptance tests from this branch and run them
-//   --feedback <file>     (implementer) add e.g. a verifier report to the prompt for the next cycle
+//   --feedback <file>     add a workflow handoff or a report to the agent prompt
 //   --dry-run             prepare everything (and start/stop the app for browser agents) without calling a model
 //
 // Builds the prompt, runs one agent, then checks and records the result.
 
 import { spawn, spawnSync } from "node:child_process";
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { openCodeConfig, runOpenCode } from "./opencode.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const APP = path.join(ROOT, "app");
 const SERVER = path.join(APP, "server");
 const IS_WIN = process.platform === "win32";
-const AGENTS = ["explore", "tester", "implementer", "verifier", "baseline"];
+const AGENTS = ["explore", "tester", "implementer", "verifier", "baseline", "orchestrator"];
 const PROTECTED_DIRS = ["app/server/tests/acceptance", "app/server/tests/support"];
 const METRICS = path.join(ROOT, "runs", "metrics.csv");
 const METRIC_COLUMNS = [
@@ -48,7 +46,7 @@ function sh(cmd, opts = {}) {
 }
 
 function parseArgs(argv) {
-  const args = { _: [], spec: "specs/001-goals", runner: "claude", commit: true };
+  const args = { _: [], spec: "specs/001-goals", commit: true };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === "--no-commit") args.commit = false;
@@ -74,6 +72,51 @@ function checksum(dirs) {
   dirs.forEach((d) => walk(path.join(ROOT, d)));
   files.sort().forEach((f) => hash.update(rel(f)).update(fs.readFileSync(f)));
   return { hash: hash.digest("hex"), count: files.length };
+}
+
+function gitOutput(args) {
+  const result = spawnSync("git", args, { cwd: ROOT, encoding: "utf8", maxBuffer: 8 * 1024 * 1024 });
+  if (result.status !== 0) throw new Error(result.error?.message ?? result.stderr.trim());
+  return result.stdout;
+}
+
+function roleSnapshot(agent, runDir) {
+  const ownRun = rel(runDir) + "/";
+  const files = new Set([
+    ...gitOutput(["ls-files", "-z", "--cached", "--others", "--exclude-standard"]).split("\0"),
+    ...gitOutput(["ls-files", "-z", "--others", "--ignored", "--exclude-standard", "--", "runs", "app/.env"]).split("\0")
+  ]);
+  const index = gitOutput(["ls-files", "--stage", "-z"]);
+  const tracked = new Set(gitOutput(["ls-files", "-z", "--cached"]).split("\0"));
+  const protectedFiles = new Map();
+  for (const file of files) {
+    if (!file || file.startsWith(ownRun)) continue;
+    if (agent === "implementer" && file.startsWith("app/server/prisma/migrations/") && !tracked.has(file)) continue;
+    if (agent === "tester" && file.startsWith(PROTECTED_DIRS[0] + "/")) continue;
+    if (
+      agent === "implementer" &&
+      file.startsWith("app/") &&
+      !PROTECTED_DIRS.some(dir => file.startsWith(dir + "/")) &&
+      !file.startsWith("app/server/prisma/migrations/") &&
+      !["app/.env", "app/Dockerfile", "app/docker-compose.yml"].includes(file)
+    ) continue;
+    const filename = path.join(ROOT, file);
+    const stat = fs.lstatSync(filename, { throwIfNoEntry: false });
+    if (!stat) continue;
+    const hash = createHash("sha256").update(String(stat.mode));
+    if (stat.isSymbolicLink()) hash.update(fs.readlinkSync(filename));
+    else if (stat.isFile()) hash.update(fs.readFileSync(filename));
+    protectedFiles.set(file, hash.digest("hex"));
+  }
+  return { index, protectedFiles };
+}
+
+function roleViolations(agent, runDir, before) {
+  const after = roleSnapshot(agent, runDir);
+  const files = new Set([...before.protectedFiles.keys(), ...after.protectedFiles.keys()]);
+  const violations = [...files].filter(file => before.protectedFiles.get(file) !== after.protectedFiles.get(file));
+  if (before.index !== after.index) violations.push("Git index");
+  return violations.sort();
 }
 
 function runVitest(target, outFile) {
@@ -217,11 +260,13 @@ async function isUp(url) {
   try { return (await fetch(url)).ok; } catch { return false; }
 }
 
-async function startApp(runDir) {
+async function startApp(runDir, databaseUrl = "file:./e2e.db") {
   if ((await isUp("http://localhost:5173")) || (await isUp("http://localhost:3000/api/health")))
     die("Ports 5173/3000 are in use. Stop your own `npm run dev` first; the runner starts the app with test data.");
 
-  const env = { ...process.env, DATABASE_URL: "file:./e2e.db" };
+  const dbFile = path.resolve(SERVER, "prisma", databaseUrl.replace(/^file:/, ""));
+  for (const file of [dbFile, `${dbFile}-journal`]) fs.rmSync(file, { force: true });
+  const env = { ...process.env, DATABASE_URL: databaseUrl };
   log("• Preparing e2e database (migrate, generate, seed)…");
   for (const cmd of ["npx prisma migrate deploy", "npx prisma generate", "npx tsx tests/support/seed-e2e.ts"]) {
     const r = sh(cmd, { cwd: SERVER, env });
@@ -251,13 +296,15 @@ async function startApp(runDir) {
 }
 
 // ---------- claude ----------
-function runClaude({ prompt, settings, mcpConfig, model, budget, runDir }) {
+function runClaude({ prompt, settings, mcpConfig, model, budget, runDir, env }) {
   return new Promise((resolve) => {
     const args = [
       "-p", "--output-format", "stream-json", "--verbose",
-      "--settings", settings, "--mcp-config", mcpConfig, "--strict-mcp-config",
+      "--mcp-config", mcpConfig, "--strict-mcp-config",
       "--max-budget-usd", budget,
     ];
+    if (settings) args.push("--settings", settings);
+    else args.push("--tools", "");
     if (model) args.push("--model", model);
 
     const trace = fs.createWriteStream(path.join(runDir, "transcript.jsonl"));
@@ -265,8 +312,8 @@ function runClaude({ prompt, settings, mcpConfig, model, budget, runDir }) {
     // (passing an args array together with shell:true is deprecated in Node).
     const stdio = ["pipe", "pipe", "inherit"];
     const child = IS_WIN
-      ? spawn(["claude", ...args.map((a) => `"${a}"`)].join(" "), { cwd: ROOT, shell: true, stdio })
-      : spawn("claude", args, { cwd: ROOT, stdio });
+      ? spawn(["claude", ...args.map((a) => `"${a}"`)].join(" "), { cwd: ROOT, shell: true, stdio, env })
+      : spawn("claude", args, { cwd: ROOT, stdio, env });
     child.stdin.end(prompt);
 
     let buf = "";
@@ -329,24 +376,31 @@ async function main() {
   const args = parseArgs(process.argv.slice(2));
   const agent = args._[0];
   if (agent === "metrics") return printMetrics();
+  if (agent === "baseline-app") {
+    const runsDir = path.join(ROOT, "runs");
+    fs.mkdirSync(runsDir, { recursive: true });
+    const runDir = fs.mkdtempSync(path.join(runsDir, "baseline-app-"));
+    const databasePath = path.relative(
+      path.join(SERVER, "prisma"),
+      path.join(runDir, "browser.db")
+    ).split(path.sep).join("/");
+
+    process.once("SIGINT", () => process.exit(130));
+    process.once("SIGTERM", () => process.exit(143));
+    await startApp(runDir, `file:./${databasePath}`);
+    return;
+  }
   if (!AGENTS.includes(agent)) {
     log(fs.readFileSync(fileURLToPath(import.meta.url), "utf8").split("\n").slice(1, 15).join("\n").replace(/^\/\/ ?/gm, ""));
     process.exit(agent ? 1 : 0);
   }
 
   // --- preflight ---
-  const { runner } = args;
-  if (runner !== "claude" && runner !== "opencode") die("Use --runner claude or --runner opencode.");
-  if (runner === "opencode" && args.budget !== undefined)
-    die("--budget is only supported by Claude Code. OpenCode has no per-run spending limit in this runner.");
-  if (runner === "opencode" && args.model && !/^[\w.@+-]+\/[\w./:@+-]+(?:#[\w.@+-]+)?$/.test(args.model))
-    die("Use an OpenCode model in provider/model or provider/model#variant format.");
-  const cli = sh(`${runner} --version`);
-  const cliReady = cli.ok && (runner !== "opencode" || /^(?:opencode )?v?2\./m.test(cli.out));
-  if (!cliReady) {
-    const message = runner === "claude"
-      ? "Claude Code CLI not found. Install: npm install -g @anthropic-ai/claude-code"
-      : "OpenCode v2 CLI is required. Install or upgrade it: https://opencode.ai/docs/";
+  const runner = "claude";
+  if (agent === "orchestrator" && (args.commit || !args.feedback))
+    die("The orchestrator role requires --no-commit and --feedback.");
+  if (!sh("claude --version").ok) {
+    const message = "Claude Code CLI not found. Install: npm install -g @anthropic-ai/claude-code";
     if (!args.dryRun) die(message);
     log(`⚠ ${message} (needed for real runs).`);
   }
@@ -357,7 +411,7 @@ async function main() {
 
   const branch = currentBranch();
   if (["tester", "implementer"].includes(agent) && branch === "main")
-    die(`You are on 'main'. First run:  git checkout -b claude/spec-${specId} main  (or opencode/spec-${specId})`);
+    die(`You are on 'main'. First run:  git checkout -b s4/spec-${specId} main`);
   if (agent === "baseline" && !branch.startsWith("baseline/"))
     die(`Baseline must run on its own branch from main:  git checkout main && git checkout -b baseline/spec-${specId}`);
 
@@ -371,24 +425,20 @@ async function main() {
   // --- run folder ---
   const stamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
   const group = agent === "explore" ? "explore" : specId;
-  const runId = `${stamp}_${agent}`;
+  const runId = `${stamp}_${agent}${args.resultFile ? `-${randomUUID()}` : ""}`;
   const runDir = path.join(ROOT, "runs", group, runId);
   fs.mkdirSync(runDir, { recursive: true });
   const attempt = readMetrics().filter((r) => r.spec === group && r.agent === agent).length + 1;
 
-  const usesBrowser = agent === "verifier" || agent === "explore";
+  const startsAppBeforeAgent = agent === "verifier" || agent === "explore";
+  const usesBrowser = startsAppBeforeAgent || agent === "baseline";
   const playwrightArgs = usesBrowser
     ? ["-y", "@playwright/mcp@0.0.84", "--isolated",
         "--output-dir", rel(path.join(runDir, "screenshots")), "--viewport-size", "1280,800"]
     : null;
   const mcpConfig = path.join(runDir, "mcp.json");
-  const config = runner === "opencode"
-    ? openCodeConfig({ agent, specFile, specId, runPath: rel(runDir), playwrightArgs })
-    : null;
-  if (!config) {
-    const mcpServers = playwrightArgs ? { playwright: { command: "npx", args: playwrightArgs } } : {};
-    fs.writeFileSync(mcpConfig, JSON.stringify({ mcpServers }, null, 2));
-  }
+  const mcpServers = playwrightArgs ? { playwright: { command: "npx", args: playwrightArgs } } : {};
+  fs.writeFileSync(mcpConfig, JSON.stringify({ mcpServers }, null, 2));
 
   const prompt = [
     fs.readFileSync(path.join(ROOT, "agents", `${agent}.md`), "utf8"),
@@ -397,11 +447,8 @@ async function main() {
     `- Run directory (write your report and outputs here): \`${rel(runDir)}/\``,
     usesBrowser ? `- Screenshots are saved by Playwright MCP into \`${rel(runDir)}/screenshots/\`` : "",
     `- Git branch: \`${branch}\``,
-    runner === "opencode" && agent === "verifier"
-      ? "- After each completed UI scenario, save its result in `verification.json` and update `report.md`. Keep the JSON valid and include only scenarios you have actually checked."
-      : "",
     args.feedback
-      ? `\n## Feedback from the previous cycle (fix these problems)\n\n${fs.readFileSync(path.resolve(args.feedback), "utf8")}`
+      ? `\n## Workflow context and handoff\n\n${fs.readFileSync(path.resolve(args.feedback), "utf8")}`
       : "",
     "\nStart now.",
   ].filter(Boolean).join("\n");
@@ -410,33 +457,48 @@ async function main() {
   log(`\n▶ ${agent.toUpperCase()} · ${runner} · spec ${group} · attempt ${attempt} · run ${runId}`);
   log(`  Trace: ${rel(runDir)}/transcript.jsonl\n`);
 
-  const stopApp = usesBrowser ? await startApp(runDir) : null;
+  const stopApp = startsAppBeforeAgent ? await startApp(runDir) : null;
   if (args.dryRun) {
     if (stopApp) stopApp();
     fs.rmSync(runDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
-    log("✔ Dry run OK: prompt and runner config prepared" + (usesBrowser ? "; app started and stopped" : "") + ".\n");
+    log("✔ Dry run OK: prompt and runner config prepared" + (startsAppBeforeAgent ? "; app started and stopped" : "") + ".\n");
     log(prompt);
     return;
   }
+  const agentDb = path.join(SERVER, "prisma", "agent-dev.db");
+  if (agent === "tester" || agent === "baseline") {
+    for (const file of [agentDb, `${agentDb}-journal`]) fs.rmSync(file, { force: true });
+  }
+  const agentEnv = agent === "implementer" || agent === "baseline"
+    ? { ...process.env, DATABASE_URL: "file:./agent-dev.db" }
+    : undefined;
   let result;
+  let violations;
   try {
-    result = config
-      ? await runOpenCode({ prompt, config, model: args.model, root: ROOT, runDir, log, summarizeInput })
-      : await runClaude({
-          prompt, settings: path.join(ROOT, "agents", "settings", `${agent}.json`),
-          mcpConfig, model: args.model, budget: args.budget ?? "5", runDir,
+    const before = args.resultFile ? roleSnapshot(agent, runDir) : null;
+    result = await runClaude({
+          prompt, settings: agent === "orchestrator" ? null : path.join(ROOT, "agents", "settings", `${agent}.json`),
+          mcpConfig, model: args.model, budget: args.budget ?? "5", runDir, env: agentEnv,
         });
+    if (before) violations = roleViolations(agent, runDir, before);
   } finally {
     if (stopApp) stopApp();
+  }
+  if (violations?.length) {
+    fs.writeFileSync(path.resolve(args.resultFile), JSON.stringify({ runDir: rel(runDir), violations }, null, 2));
+    return;
   }
   if (!result) die(`${runner} produced no result. See ${rel(runDir)}/transcript.jsonl`);
   // Drop account/session identifiers before saving: they are not needed as evidence.
   const { session_id, uuid, credential_expires_at, ...publicResult } = result;
   fs.writeFileSync(path.join(runDir, `${runner}-result.json`), JSON.stringify(publicResult, null, 2));
 
+  const resultPattern = agent === "orchestrator"
+    ? /(?:^|\n)RESULT: (START_TESTER|START_IMPLEMENTER|START_VERIFIER|RETRY_IMPLEMENTER|READY_FOR_HUMAN_REVIEW|PAUSE)$/
+    : /RESULT:\s*([A-Z_]+(?: \d+)?)/;
   const agentResult = result.is_error
     ? `ERROR_${result.subtype}`
-    : (String(result.result ?? "").match(/RESULT:\s*([A-Z_]+(?: \d+)?)/) ?? [])[1] ?? "NO_RESULT_LINE";
+    : String(result.result ?? "").trim().match(resultPattern)?.[1] ?? "NO_RESULT_LINE";
 
   // --- deterministic checks (the code decides, not the agent) ---
   log("\n• Running checks…");
@@ -517,14 +579,21 @@ async function main() {
     input_tokens: u.input_tokens ?? unreportedTokens, output_tokens: u.output_tokens ?? unreportedTokens,
     cache_read_tokens: u.cache_read_input_tokens ?? unreportedTokens,
     cache_write_tokens: u.cache_creation_input_tokens ?? unreportedTokens,
-    reasoning_tokens: result.reasoning_tokens,
     cost_usd: result.total_cost_usd?.toFixed(4), agent_result: agentResult, ...checks,
   };
   const tokenCounts = [row.input_tokens, row.output_tokens, row.cache_read_tokens, row.cache_write_tokens];
-  if (runner === "opencode") tokenCounts.push(result.reasoning_tokens);
   if (tokenCounts.every(Number.isFinite)) row.total_tokens = tokenCounts.reduce((sum, count) => sum + count, 0);
   appendMetrics(row);
   fs.writeFileSync(path.join(runDir, "metrics.json"), JSON.stringify(row, null, 2));
+
+  if (args.resultFile) {
+    fs.writeFileSync(path.resolve(args.resultFile), JSON.stringify({
+      runDir: rel(runDir),
+      result: agentResult,
+      checks,
+      protectedHash: checksum(PROTECTED_DIRS).hash,
+    }, null, 2));
+  }
 
   // --- commit (evidence + changes) ---
   const rejected = checks.protected_tests?.startsWith("CHANGED");
@@ -725,6 +794,7 @@ function checkVerification(
       );
     }
 
+    checks.verification_evidence = "complete";
     if (checks.ui_fail > 0) {
       throw new Error(
         `${checks.ui_fail} UI scenario(s) failed.`
@@ -747,8 +817,7 @@ function checkVerification(
 }
 
 function nextStep(agent, res, checks, specDir, runner) {
-  const s = (specDir === "specs/001-goals" ? "" : ` --spec ${specDir}`) +
-    (runner === "claude" ? "" : ` --runner ${runner}`);
+  const s = specDir === "specs/001-goals" ? "" : ` --spec ${specDir}`;
   if (agent === "explore") return res === "EXPLORED"
     ? `Next: read the report and screenshots. On the feature branch: node scripts/agent.mjs tester${s}`
     : "Exploration is incomplete. See transcript.jsonl and any screenshots in the run directory.";
@@ -792,6 +861,7 @@ function nextStep(agent, res, checks, specDir, runner) {
     return checks.verification !== "ok"
       ? "Verification failed or incomplete. See checks.json, transcript.jsonl, and any report or screenshots in the run directory."
       : "All checks passed. Next (human): review evidence, push the branch and open a PR (see docs/INSTRUCTIONS.md).";}
+  if (agent === "orchestrator") return "Orchestrator decision recorded.";
   return "Baseline done. Compare its metrics with the multi-agent runs: node scripts/agent.mjs metrics";
 }
 

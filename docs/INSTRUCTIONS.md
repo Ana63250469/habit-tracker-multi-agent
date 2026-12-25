@@ -1,12 +1,18 @@
 # How to run the multi-agent process
 
-**You** write the spec. Then you start three agents **by hand**, one after another.
-After each step you look at the result and decide whether to continue (level S4).
+**You** write and approve the spec. The agents do the rest. There are three ways to run them:
+
+| Mode | What happens | What the human checks |
+| --- | --- | --- |
+| **S4 workflow** (main mode) | One command. The orchestrator runs tester → implementer → verifier and writes `review.md`. | Only the final result: `review.md` with the evidence, then the PR. |
+| **Manual mode** | You start the tester, implementer and verifier yourself, one after another. Useful for trying out one agent. | The result of every agent. |
+| **Baseline** | One agent implements the whole spec alone. Used only for comparison. | Nothing during the run. It is evaluated afterwards (section 4). |
 
 ```
-spec.md ──► TESTER ──► (review) ──► IMPLEMENTER ──► (review) ──► VERIFIER ──► (review) ──► PR
-              │                          ▲                            │
-              └─ questions about the spec └────── failure report ──────┘
+spec.md ──► TESTER ──► IMPLEMENTER ──► VERIFIER ──► review.md ──► (human) ──► PR
+              │              ▲              │
+              │              └── failure ───┘   up to 2 rework attempts
+              └─ spec questions: the workflow pauses for the human
 ```
 
 Every run saves its evidence in `runs/` and appends a metrics row to `runs/metrics.csv`.
@@ -16,18 +22,11 @@ Every run saves its evidence in `runs/` and appends a metrics row to `runs/metri
 ## 0. One-time setup (≈ 10 min)
 
 1. **Node.js 20+** and **Google Chrome**. Playwright MCP uses Chrome by default.
-2. **Choose an agent runner:**
-   - **[OpenCode v2](https://opencode.ai/docs/):** Check `opencode --version`.
-     Open `opencode`, connect a provider with `/connect` and select a model.
-     Add `--runner opencode` to each agent command. Optionally select a model
-     for one run with `--model provider/model`. OpenCode uses fresh sessions and
-     per-role permissions. `--budget` is Claude-only; OpenCode does not enforce
-     a spending limit for the run.
-   - **Claude Code** (the default if `--runner` is omitted):
-     ```bash
-     npm install -g @anthropic-ai/claude-code
-     claude          # run once and log in, then quit with /exit
-     ```
+2. **Claude Code:**
+   ```bash
+   npm install -g @anthropic-ai/claude-code
+   claude          # run once and log in, then quit with /exit
+   ```
 3. **App:**
    ```bash
    cd app
@@ -40,10 +39,9 @@ Every run saves its evidence in `runs/` and appends a metrics row to `runs/metri
 4. **Check.** Everything must be green or say "OK":
    ```bash
    npm --prefix app/server test
-   node scripts/agent.mjs explore --dry-run --runner opencode
+   node scripts/agent.mjs explore --dry-run
    ```
-   Omit `--runner opencode` if using Claude Code. A dry run starts and stops the
-   app, but does not connect to the model or launch a browser.
+   A dry run starts and stops the app, but does not connect to the model or launch a browser.
 
 > **Do not run** your own `npm run dev` while agents are running. For the verifier, the runner
 > starts the app itself with a separate test database, then stops it.
@@ -62,36 +60,70 @@ The result is `runs/explore/<run>/report.md` with screenshots. You can use it fo
 
 ## Experiment plan: branches
 
-`main` holds only the harness and the specs, no feature code. Each tool runs both specs on its own branches.
-SPEC-002 builds on SPEC-001, so its branch starts from the SPEC-001 branch of the same tool:
+`main` holds only the harness and the specs, no feature code. Each variant runs both specs on its own branches.
+SPEC-002 builds on SPEC-001, so its branch starts from the SPEC-001 branch of the same variant:
 
 ```
-main ─┬─ claude/spec-001-goals ──── claude/spec-002-progress
-      ├─ opencode/spec-001-goals ── opencode/spec-002-progress
-      └─ baseline/spec-001-goals                      (single agent, for comparison)
+main ─┬─ s4/spec-001-goals ─────── s4/spec-002-progress   (S4 workflow)
+      └─ baseline/spec-001-goals ── baseline/spec-002-progress   (single agent, for comparison)
 ```
 
-Add `--runner opencode` to every agent command on the `opencode/...` branches.
-Without it, the runner uses Claude Code.
+> Implementer and baseline use their own database (`app/server/prisma/agent-dev.db`). It is emptied
+> when a new experiment starts (tester or baseline run). Your own `dev.db` is never used or deleted.
 
-> Before an implementer or baseline run on a different branch, delete your local dev database
-> (`app/server/prisma/prisma/dev.db`). Otherwise Prisma stops because of migrations from the other branch.
-
-If OpenCode stops without a final response, the runner tries to continue the same session up to twice.
 An incomplete `verification.json` is still a failed verification; see `checks.json` and the run transcript.
 
 ---
 
-## 2. One cycle (example: SPEC-001 with Claude Code)
+## 2. S4 workflow (main mode)
+
+Start on a new branch from `main`, with a clean working tree:
+```bash
+git checkout -b s4/spec-001-goals main
+git status --short                     # must print nothing
+node scripts/orchestrate.mjs --spec specs/001-goals
+```
+Options: `--budget <usd>` is the limit **per agent** (default 5), `--model <name>` selects the Claude model.
+The script refuses to start on `main`, on a `baseline/...` branch or with uncommitted changes.
+
+What happens:
+1. The orchestrator reads the spec and starts the tester. The tests are locked.
+2. The implementer writes the code until the tests and the build pass. After a failed check or a verifier
+   failure it can try again, at most twice.
+3. The verifier checks UI1–UI9 in the browser.
+4. If everything passes, the workflow stops with `Ready for human review`.
+
+Results: `runs/<spec-id>/workflow-<id>/state.json` and `review.md`. Every agent call has its own folder
+next to it, with its report, checks and metrics.
+
+**The agents do not commit.** Their changes stay in your working tree. Read `review.md` (checks, UI results,
+screenshots, open points), then commit, push and open a PR yourself:
+```bash
+git add -A app runs
+git commit -m "SPEC-001 via S4 workflow: ready for review"
+git push -u origin s4/spec-001-goals
+```
+
+**If the workflow pauses** (`Paused: <reason>`), read the reason and the evidence in the workflow folder.
+Save the evidence if you need it, clean the working tree with `git stash push -u`, fix the cause and start again.
+Test databases are reset automatically, so you do not need to delete them.
+
+The handoff rules are described in [s4-handoffs.md](s4-handoffs.md).
+
+---
+
+## 3. Manual mode: one agent at a time
+
+Use this mode to try out or debug a single agent. For the experiments, use the S4 workflow (section 2).
 
 ```bash
-git checkout -b claude/spec-001-goals main
+git checkout -b s4/spec-001-goals main
 ```
 
 For SPEC-002, continue from the SPEC-001 branch and add `--spec specs/002-progress` to every command:
 
 ```bash
-git checkout -b claude/spec-002-progress claude/spec-001-goals
+git checkout -b s4/spec-002-progress s4/spec-001-goals
 node scripts/agent.mjs tester --spec specs/002-progress
 ```
 
@@ -137,7 +169,7 @@ The result is `runs/001-goals/<run>/report.md`, `verification.json` and `screens
 ### Step 4: Review and PR (human)
 ```bash
 node scripts/agent.mjs metrics          # table of all runs: time, tokens, cost, results
-git push -u origin claude/spec-001-goals
+git push -u origin s4/spec-001-goals
 ```
 You accept the change based on **evidence**, not by reading all the code:
 - the tests are green;
@@ -147,16 +179,25 @@ You accept the change based on **evidence**, not by reading all the code:
 
 ---
 
-## 3. Comparison (AS-IS vs. TO-BE), for the report
+## 4. Comparison: single agent (baseline) vs. S4, for the report
 
-Let **a single agent** implement the same spec, without the tester and the verifier. Then evaluate it with the same tests:
+A **single agent** implements the same spec on its own branch, from the same `main` commit as the S4 run:
 ```bash
 git checkout -b baseline/spec-001-goals main
-node scripts/agent.mjs baseline --tests-from claude/spec-001-goals --budget 10
-node scripts/agent.mjs verifier          # same UI scenarios
+node scripts/agent.mjs baseline --budget 10
 node scripts/agent.mjs metrics
 ```
-The metrics table shows both variants side by side: `agent = baseline` vs. `tester + implementer + verifier`.
+
+**Independent evaluation.** After development, both finished versions are checked the same way.
+Nothing from this evaluation goes back to the agents.
+
+- **API:** run the same hidden acceptance tests on both branches, tests that neither version saw while it
+  was built. For the baseline, `--tests-from <branch>` brings such tests in after the agent has finished.
+- **UI:** a fresh verifier run on each branch with `--no-commit`. Before each run, move `runs/` out of the
+  repository so the verifier cannot read earlier results, and use neutral branch names (`eval-a`, `eval-b`).
+- Decide **before** you start how many evaluation runs each version gets, and report every result.
+  Do not re-run only the runs that failed.
+- The agents' own tests show how each version worked. They are not part of the score.
 
 ---
 
@@ -168,16 +209,12 @@ The metrics table shows both variants side by side: `agent = baseline` vs. `test
 | Column | Meaning |
 | --- | --- |
 | `agent`, `attempt` | which agent, and which attempt for this spec |
-| `runner` | `claude` or `opencode` |
+| `runner` | always `claude` (older November runs may show `opencode`) |
 | `duration_s`, `turns` | how long the agent ran and how many steps it took |
 | `input/output/cache_*_tokens`, `total_tokens`, `cost_usd` | token usage and cost |
 | `agent_result` | what the agent reported (e.g. `TESTS_WRITTEN`, `FAILURES 2`) |
 | `tests_passed/failed`, `build`, `protected_tests` | checks run by the **runner** (code, not the agent) |
 | `ui_pass/ui_fail` | verifier results |
-
-Missing OpenCode metrics are recorded as unavailable. OpenCode turns count
-completed model steps, the token total includes reported reasoning tokens,
-and the cost shown is the amount reported by OpenCode.
 
 From these columns you get:
 - the number of **spec iterations** (tester runs);
@@ -189,8 +226,11 @@ From these columns you get:
 
 | Problem | Fix |
 | --- | --- |
+| `Start with a clean working tree` | Commit your changes or put them aside with `git stash push -u`. |
+| `Start from a dedicated feature branch` | `git checkout -b s4/spec-001-goals main` |
+| `Paused: ...` | Read the reason and `state.json` in `runs/<spec-id>/workflow-<id>/` (see section 2). |
 | `Ports 5173/3000 are in use` | Stop your own `npm run dev`. |
 | `EPERM` during `prisma generate` | On Windows, stop all Node processes running the app. |
 | The verifier does not open a browser | Install Chrome or run `npx playwright install chrome`. |
 | Claude Code runs out of budget | Raise it, e.g. `--budget 15`. |
-| `You are on 'main'` | `git checkout -b claude/spec-001-goals main` |
+| `You are on 'main'` | `git checkout -b s4/spec-001-goals main` |
