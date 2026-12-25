@@ -298,7 +298,7 @@ async function startApp(runDir, databaseUrl = "file:./e2e.db") {
 }
 
 // ---------- claude ----------
-function runClaude({ prompt, settings, mcpConfig, model, budget, runDir }) {
+function runClaude({ prompt, settings, mcpConfig, model, budget, runDir, env }) {
   return new Promise((resolve) => {
     const args = [
       "-p", "--output-format", "stream-json", "--verbose",
@@ -314,8 +314,8 @@ function runClaude({ prompt, settings, mcpConfig, model, budget, runDir }) {
     // (passing an args array together with shell:true is deprecated in Node).
     const stdio = ["pipe", "pipe", "inherit"];
     const child = IS_WIN
-      ? spawn(["claude", ...args.map((a) => `"${a}"`)].join(" "), { cwd: ROOT, shell: true, stdio })
-      : spawn("claude", args, { cwd: ROOT, stdio });
+      ? spawn(["claude", ...args.map((a) => `"${a}"`)].join(" "), { cwd: ROOT, shell: true, stdio, env })
+      : spawn("claude", args, { cwd: ROOT, stdio, env });
     child.stdin.end(prompt);
 
     let buf = "";
@@ -484,6 +484,13 @@ async function main() {
     log(prompt);
     return;
   }
+  const agentDb = path.join(SERVER, "prisma", "agent-dev.db");
+  if (agent === "tester" || agent === "baseline") {
+    for (const file of [agentDb, `${agentDb}-journal`]) fs.rmSync(file, { force: true });
+  }
+  const agentEnv = agent === "implementer" || agent === "baseline"
+    ? { ...process.env, DATABASE_URL: "file:./agent-dev.db" }
+    : undefined;
   let result;
   let violations;
   try {
@@ -492,7 +499,7 @@ async function main() {
       ? await runOpenCode({ prompt, config, model: args.model, root: ROOT, runDir, log, summarizeInput })
       : await runClaude({
           prompt, settings: agent === "orchestrator" ? null : path.join(ROOT, "agents", "settings", `${agent}.json`),
-          mcpConfig, model: args.model, budget: args.budget ?? "5", runDir,
+          mcpConfig, model: args.model, budget: args.budget ?? "5", runDir, env: agentEnv,
         });
     if (before) violations = roleViolations(agent, runDir, before);
   } finally {
