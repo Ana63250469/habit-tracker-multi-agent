@@ -78,7 +78,7 @@ function main() {
     const appBefore = readOnly ? appFingerprint() : undefined;
     state.currentStage = stage;
     save();
-    const args = [runner, stage, "--spec", spec, "--runner", "claude", "--no-commit", "--result-file", resultFile];
+    const args = [runner, stage, "--spec", spec, "--no-commit", "--result-file", resultFile];
     if (values.model) args.push("--model", values.model);
     if (values.budget) args.push("--budget", values.budget);
     if (feedback) args.push("--feedback", feedback);

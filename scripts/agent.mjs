@@ -6,9 +6,8 @@
 //
 // Options:
 //   --spec <dir>          spec folder (default: specs/001-goals)
-//   --runner <name>       claude (default) or opencode (OpenCode v2)
-//   --model <name>        model for the selected runner (defaults to its configured model)
-//   --budget <usd>        Claude Code only: max spend for this run (default: 5)
+//   --model <name>        Claude model (defaults to your Claude Code model)
+//   --budget <usd>        max spend for this run in USD (default: 5)
 //   --no-commit           do not commit the result
 //   --tests-from <branch> (baseline only) bring acceptance tests from this branch and run them
 //   --feedback <file>     add a workflow handoff or a report to the agent prompt
@@ -21,7 +20,6 @@ import { createHash, randomUUID } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { openCodeConfig, runOpenCode } from "./opencode.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const APP = path.join(ROOT, "app");
@@ -48,7 +46,7 @@ function sh(cmd, opts = {}) {
 }
 
 function parseArgs(argv) {
-  const args = { _: [], spec: "specs/001-goals", runner: "claude", commit: true };
+  const args = { _: [], spec: "specs/001-goals", commit: true };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === "--no-commit") args.commit = false;
@@ -398,20 +396,11 @@ async function main() {
   }
 
   // --- preflight ---
-  const { runner } = args;
-  if (runner !== "claude" && runner !== "opencode") die("Use --runner claude or --runner opencode.");
-  if (agent === "orchestrator" && (runner !== "claude" || args.commit || !args.feedback))
-    die("The orchestrator role requires Claude, --no-commit and --feedback.");
-  if (runner === "opencode" && args.budget !== undefined)
-    die("--budget is only supported by Claude Code. OpenCode has no per-run spending limit in this runner.");
-  if (runner === "opencode" && args.model && !/^[\w.@+-]+\/[\w./:@+-]+(?:#[\w.@+-]+)?$/.test(args.model))
-    die("Use an OpenCode model in provider/model or provider/model#variant format.");
-  const cli = sh(`${runner} --version`);
-  const cliReady = cli.ok && (runner !== "opencode" || /^(?:opencode )?v?2\./m.test(cli.out));
-  if (!cliReady) {
-    const message = runner === "claude"
-      ? "Claude Code CLI not found. Install: npm install -g @anthropic-ai/claude-code"
-      : "OpenCode v2 CLI is required. Install or upgrade it: https://opencode.ai/docs/";
+  const runner = "claude";
+  if (agent === "orchestrator" && (args.commit || !args.feedback))
+    die("The orchestrator role requires --no-commit and --feedback.");
+  if (!sh("claude --version").ok) {
+    const message = "Claude Code CLI not found. Install: npm install -g @anthropic-ai/claude-code";
     if (!args.dryRun) die(message);
     log(`⚠ ${message} (needed for real runs).`);
   }
@@ -422,7 +411,7 @@ async function main() {
 
   const branch = currentBranch();
   if (["tester", "implementer"].includes(agent) && branch === "main")
-    die(`You are on 'main'. First run:  git checkout -b claude/spec-${specId} main  (or opencode/spec-${specId})`);
+    die(`You are on 'main'. First run:  git checkout -b claude/spec-${specId} main`);
   if (agent === "baseline" && !branch.startsWith("baseline/"))
     die(`Baseline must run on its own branch from main:  git checkout main && git checkout -b baseline/spec-${specId}`);
 
@@ -448,13 +437,8 @@ async function main() {
         "--output-dir", rel(path.join(runDir, "screenshots")), "--viewport-size", "1280,800"]
     : null;
   const mcpConfig = path.join(runDir, "mcp.json");
-  const config = runner === "opencode"
-    ? openCodeConfig({ agent, specFile, specId, runPath: rel(runDir), playwrightArgs })
-    : null;
-  if (!config) {
-    const mcpServers = playwrightArgs ? { playwright: { command: "npx", args: playwrightArgs } } : {};
-    fs.writeFileSync(mcpConfig, JSON.stringify({ mcpServers }, null, 2));
-  }
+  const mcpServers = playwrightArgs ? { playwright: { command: "npx", args: playwrightArgs } } : {};
+  fs.writeFileSync(mcpConfig, JSON.stringify({ mcpServers }, null, 2));
 
   const prompt = [
     fs.readFileSync(path.join(ROOT, "agents", `${agent}.md`), "utf8"),
@@ -463,9 +447,6 @@ async function main() {
     `- Run directory (write your report and outputs here): \`${rel(runDir)}/\``,
     usesBrowser ? `- Screenshots are saved by Playwright MCP into \`${rel(runDir)}/screenshots/\`` : "",
     `- Git branch: \`${branch}\``,
-    runner === "opencode" && agent === "verifier"
-      ? "- After each completed UI scenario, save its result in `verification.json` and update `report.md`. Keep the JSON valid and include only scenarios you have actually checked."
-      : "",
     args.feedback
       ? `\n## Workflow context and handoff\n\n${fs.readFileSync(path.resolve(args.feedback), "utf8")}`
       : "",
@@ -495,9 +476,7 @@ async function main() {
   let violations;
   try {
     const before = args.resultFile ? roleSnapshot(agent, runDir) : null;
-    result = config
-      ? await runOpenCode({ prompt, config, model: args.model, root: ROOT, runDir, log, summarizeInput })
-      : await runClaude({
+    result = await runClaude({
           prompt, settings: agent === "orchestrator" ? null : path.join(ROOT, "agents", "settings", `${agent}.json`),
           mcpConfig, model: args.model, budget: args.budget ?? "5", runDir, env: agentEnv,
         });
@@ -600,11 +579,9 @@ async function main() {
     input_tokens: u.input_tokens ?? unreportedTokens, output_tokens: u.output_tokens ?? unreportedTokens,
     cache_read_tokens: u.cache_read_input_tokens ?? unreportedTokens,
     cache_write_tokens: u.cache_creation_input_tokens ?? unreportedTokens,
-    reasoning_tokens: result.reasoning_tokens,
     cost_usd: result.total_cost_usd?.toFixed(4), agent_result: agentResult, ...checks,
   };
   const tokenCounts = [row.input_tokens, row.output_tokens, row.cache_read_tokens, row.cache_write_tokens];
-  if (runner === "opencode") tokenCounts.push(result.reasoning_tokens);
   if (tokenCounts.every(Number.isFinite)) row.total_tokens = tokenCounts.reduce((sum, count) => sum + count, 0);
   appendMetrics(row);
   fs.writeFileSync(path.join(runDir, "metrics.json"), JSON.stringify(row, null, 2));
@@ -840,8 +817,7 @@ function checkVerification(
 }
 
 function nextStep(agent, res, checks, specDir, runner) {
-  const s = (specDir === "specs/001-goals" ? "" : ` --spec ${specDir}`) +
-    (runner === "claude" ? "" : ` --runner ${runner}`);
+  const s = specDir === "specs/001-goals" ? "" : ` --spec ${specDir}`;
   if (agent === "explore") return res === "EXPLORED"
     ? `Next: read the report and screenshots. On the feature branch: node scripts/agent.mjs tester${s}`
     : "Exploration is incomplete. See transcript.jsonl and any screenshots in the run directory.";
