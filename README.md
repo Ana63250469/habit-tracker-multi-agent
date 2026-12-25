@@ -10,16 +10,8 @@
 
 In short:
 
-Use `--runner opencode` to run the agents with [OpenCode v2](https://opencode.ai/docs/)
-and its configured model. Without this option, the runner uses Claude Code.
-
-```bash
-node scripts/agent.mjs explore --runner opencode --dry-run
-node scripts/agent.mjs explore --runner opencode
-```
-
 `main` contains only the harness and the specs. Every tool runs the specs on its own branches
-(`claude/...`, `opencode/...`, `baseline/...`); see the [run instructions](docs/INSTRUCTIONS.md#experiment-plan-branches).
+(`claude/...`, `baseline/...`); see the [run instructions](docs/INSTRUCTIONS.md#experiment-plan-branches).
 
 ```bash
 node scripts/agent.mjs explore                 # agent explores the existing app
