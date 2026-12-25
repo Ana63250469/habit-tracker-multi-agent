@@ -85,6 +85,9 @@ node scripts/orchestrate.mjs --spec specs/001-goals
 ```
 Options: `--budget <usd>` is the limit **per agent** (default 5), `--model <name>` selects the Claude model.
 The script refuses to start on `main`, on a `baseline/...` branch or with uncommitted changes.
+After each agent, the runner checks that the agent only changed files its role allows. It compares the
+files before and after the run, so it is a check, not a sandbox. If an agent broke its role, the run is
+recorded as `ROLE_VIOLATION` with its time and cost, and the workflow stops. Manual mode does not do this check.
 
 What happens:
 1. The orchestrator reads the spec and starts the tester. The tests are locked.

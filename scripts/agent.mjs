@@ -2,6 +2,7 @@
 // Runner for one agent call. The S4 workflow uses it to run agents and collect evidence.
 //
 //   node scripts/agent.mjs <explore|tester|implementer|verifier|baseline> [options]
+//   node scripts/agent.mjs baseline-app   start the app for the baseline's own browser checks
 //   node scripts/agent.mjs metrics
 //
 // Options:
@@ -12,6 +13,7 @@
 //   --tests-from <branch> (baseline only) bring acceptance tests from this branch and run them
 //   --feedback <file>     add a workflow handoff or a report to the agent prompt
 //   --dry-run             prepare everything (and start/stop the app for browser agents) without calling a model
+//   --result-file <file>  (set by orchestrate.mjs) write the result as JSON and check the agent's role boundaries
 //
 // Builds the prompt, runs one agent, then checks and records the result.
 
@@ -391,7 +393,7 @@ async function main() {
     return;
   }
   if (!AGENTS.includes(agent)) {
-    log(fs.readFileSync(fileURLToPath(import.meta.url), "utf8").split("\n").slice(1, 15).join("\n").replace(/^\/\/ ?/gm, ""));
+    log(fs.readFileSync(fileURLToPath(import.meta.url), "utf8").split("\n").slice(1, 17).join("\n").replace(/^\/\/ ?/gm, ""));
     process.exit(agent ? 1 : 0);
   }
 
@@ -484,7 +486,7 @@ async function main() {
   } finally {
     if (stopApp) stopApp();
   }
-  if (violations?.length) {
+  if (violations?.length && !result) {
     fs.writeFileSync(path.resolve(args.resultFile), JSON.stringify({ runDir: rel(runDir), violations }, null, 2));
     return;
   }
@@ -496,15 +498,18 @@ async function main() {
   const resultPattern = agent === "orchestrator"
     ? /(?:^|\n)RESULT: (START_TESTER|START_IMPLEMENTER|START_VERIFIER|RETRY_IMPLEMENTER|READY_FOR_HUMAN_REVIEW|PAUSE)$/
     : /RESULT:\s*([A-Z_]+(?: \d+)?)/;
-  const agentResult = result.is_error
-    ? `ERROR_${result.subtype}`
-    : String(result.result ?? "").trim().match(resultPattern)?.[1] ?? "NO_RESULT_LINE";
+  const agentResult = violations?.length
+    ? "ROLE_VIOLATION"
+    : result.is_error
+      ? `ERROR_${result.subtype}`
+      : String(result.result ?? "").trim().match(resultPattern)?.[1] ?? "NO_RESULT_LINE";
 
   // --- deterministic checks (the code decides, not the agent) ---
   log("\n• Running checks…");
   const checks = {
     agent_execution: result.is_error ? "FAILED" : "ok"
   };
+  if (violations?.length) checks.role_violations = violations.join(", ");
   if (agent === "tester" && agentResult === "TESTS_WRITTEN") {
     const sum = checksum(PROTECTED_DIRS);
     fs.writeFileSync(sumFile, sum.hash + "\n");
@@ -592,6 +597,7 @@ async function main() {
       result: agentResult,
       checks,
       protectedHash: checksum(PROTECTED_DIRS).hash,
+      violations,
     }, null, 2));
   }
 
