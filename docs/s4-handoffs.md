@@ -14,16 +14,16 @@ The Orchestrator is the fourth agent. It starts the Tester, reviews each special
 | Implementer has an ordinary test/build failure and the lock is intact. | Retry the Implementer within the rework limit and pass along the failing checks. | Failed test names or build error, current revision, and run report. |
 | Protected tests change during implementation. | Reject the attempt and pause for human review. Keep the approved lock for comparison. | Checksum mismatch, changed paths if available, and attempt evidence. |
 | Verifier records a reproducible UI failure with evidence. | Return to the Implementer with the Verifier report. After a fix, recheck tests and build, then run the Verifier again. | UI ID, expected and observed behaviour, and screenshot path. Use the runner's existing `--feedback <file>` option when launching the Implementer. |
-| A tool times out, a required result is missing, or evidence is invalid. | Retry the same stage only if the failure is recoverable and a retry is safe. Pause for a human if the retry fails or the working state needs inspection. | Stage, error, evidence available, and recovery attempts. |
+| A tool times out, a required result is missing, or evidence is invalid. | Pause for a human. The workflow does not retry technical failures automatically; the human inspects the working state before starting again. | Stage, error, and evidence available. |
 | Verifier passes every required scenario with evidence for the implementation under review. | Prepare the PR and mark the run as awaiting human review. | Spec and implementation revisions, test/build results, UI outcomes and screenshots, metrics, and any prior failures. |
 | Human requests changes. | Send the review feedback to the Implementer and repeat the checks. A change to the spec returns the workflow to Tester. | Review comments, affected criteria, and existing PR link. |
 | Human approves. | The human decides whether to merge. | Review decision and PR link. |
 
-For a first version, allow one safe retry for a technical failure and two implementation rework attempts per run. These are proposed limits. Once a limit is reached, preserve the evidence and ask for human input. A partially completed stage should be inspected before retrying if repeating it could discard changes or duplicate an action.
+The workflow allows two implementation rework attempts per run and no automatic retry after a technical failure. When the limit is reached or a technical failure happens, it keeps the evidence and pauses for human input. A partially completed stage should be inspected before starting again, because repeating it could discard changes or duplicate an action.
 
 ## Saved run state
 
-Keep one record with the spec revision, feature branch, implementation revision, current stage, completed stage results, retry counts, and evidence paths. Save it after each stage. When the PR is prepared, save its link so resuming a run can reuse it.
+Keep one record with the spec revision, feature branch, implementation revision, current stage, completed stage results, rework count, and evidence paths. Save it after each stage. When the PR is prepared, save its link so resuming a run can reuse it.
 
 ## Cases to test with mock results
 
@@ -35,7 +35,7 @@ These are proposed checks for the coordinator. They can run with sample results 
 | Tester returns an invalid test report or skipped tests. | The workflow does not start the Implementer. |
 | Implementer reports success but the protected-test checksum changed. | The attempt is rejected before the Verifier starts. |
 | Verifier reports UI6 failed with expected and observed results and a screenshot. | The workflow schedules the Implementer and includes UI6 evidence in the feedback. It runs tests, build, and the full UI check again after a fix. |
-| Verifier times out or has missing evidence. | The workflow treats the result as incomplete and follows the technical retry path. |
+| Verifier times out or has missing evidence. | The workflow treats the result as incomplete and pauses for a human. |
 | The rework limit has been used up. | The workflow pauses with the latest failure and the run history. |
 | All checks pass against the same implementation revision. | The workflow prepares the PR and waits for human approval. |
 | The workflow resumes after the PR was created. | It reuses the existing PR. |

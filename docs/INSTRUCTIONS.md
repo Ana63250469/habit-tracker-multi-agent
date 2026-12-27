@@ -198,13 +198,10 @@ node scripts/agent.mjs baseline --budget 10
 node scripts/agent.mjs metrics
 ```
 
-**Independent evaluation.** After development, both finished versions are checked the same way.
-Nothing from this evaluation goes back to the agents.
+**Independent evaluation.** After development, both finished versions are checked the same way, with fixed
+API and UI tests that neither version saw while it was built. The team keeps these tests separately, so the
+agents cannot read them. Nothing from this evaluation goes back to the agents.
 
-- **API:** run the same hidden acceptance tests on both branches, tests that neither version saw while it
-  was built. For the baseline, `--tests-from <branch>` brings such tests in after the agent has finished.
-- **UI:** a fresh verifier run on each branch with `--no-commit`. Before each run, move `runs/` out of the
-  repository so the verifier cannot read earlier results, and use neutral branch names (`eval-a`, `eval-b`).
 - Decide **before** you start how many evaluation runs each version gets, and report every result.
   Do not re-run only the runs that failed.
 - The agents' own tests show how each version worked. They are not part of the score.
