@@ -13,10 +13,7 @@
       "Bash(npx tsc*)",
       "Bash(npx vitest*)",
       "Bash(cd *)",
-      "Bash(ls*)",
-      "Bash(git status*)",
-      "Bash(git diff)",
-      "Bash(git diff --stat)"
+      "Bash(ls*)"
     ],
     "deny": [
       "Edit(./app/server/prisma/migrations/**)",
@@ -25,6 +22,7 @@
       "Edit(./app/docker-compose.yml)",
       "WebFetch",
       "WebSearch",
+      "Bash(git *)",
       "Bash(npm install*)",
       "Bash(npm i *)",
       "Bash(npm publish*)",
