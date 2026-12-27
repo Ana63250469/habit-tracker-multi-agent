@@ -207,6 +207,17 @@ function runVitest(target, outFile) {
   }
 }
 
+// Number of tests that ran from one test file, read from a Vitest JSON report.
+function countFileTests(reportFile, file) {
+  try {
+    const j = JSON.parse(fs.readFileSync(reportFile, "utf8"));
+    const suite = (j.testResults ?? []).find(s => String(s?.name ?? "").replace(/\\/g, "/").endsWith(`/${file}`));
+    return (suite?.assertionResults ?? []).filter(t => t.status === "passed" || t.status === "failed").length;
+  } catch {
+    return 0;
+  }
+}
+
 function currentBranch() {
   return sh("git rev-parse --abbrev-ref HEAD").out.trim();
 }
@@ -517,6 +528,11 @@ async function main() {
     fs.writeFileSync(sumFile, sum.hash + "\n");
     checks.protected_tests = `locked (${sum.count} files)`;
     const t = runVitest("tests/acceptance", path.join(runDir, "tests.json"));
+    // Older specs' tests also run here, so check that this spec's own test file ran.
+    const ownFile = `tests/acceptance/${specId}.test.ts`;
+    if (t.valid && countFileTests(path.join(runDir, "tests.json"), ownFile) === 0) {
+      Object.assign(t, { valid: false, ok: false, error: `No tests ran from ${ownFile}.` });
+    }
     Object.assign(checks, {
       tests_passed: t.passed,
       tests_failed: t.failed,
