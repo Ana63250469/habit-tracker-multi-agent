@@ -29,7 +29,7 @@ Progress and streaks are **not** part of this spec.
 - `Remove` asks `window.confirm('Remove goal for "{name}"?')`. On OK the goal is deleted and the row shows `No goal`.
 - If there are no active habits, the page shows `No habits yet.` with a link to `/habits`.
 - One habit has **at most one** goal.
-- Deleting a habit deletes its goal. Archiving a habit keeps the goal: the habit is hidden from `/goals` and the goal shows again after unarchiving.
+- Deleting a habit deletes its goal.
 
 ## 3. Validation (server and client)
 
@@ -70,7 +70,6 @@ Errors look like `{ data: null, error: { code, message } }`.
 | PUT    | `/api/goals/:id` | `{ period?, targetCount? }`        | 200 `Goal`             | 400 `VALIDATION_ERROR`, 404 `GOAL_NOT_FOUND`       |
 | DELETE | `/api/goals/:id` | –                                  | 200 `{ success: true }`| 404 `GOAL_NOT_FOUND`                               |
 
-- `GET` returns all goals, including goals of archived habits.
 - For `PUT`, validation applies to the resulting goal. For example, `MONTHLY 20` changed to `{ period: "WEEKLY" }` returns 400.
 
 ## 6. Acceptance criteria
@@ -84,7 +83,7 @@ Errors look like `{ data: null, error: { code, message } }`.
 4. POST for a non-existent habit → 404. POST for a habit that already has a goal → 409.
 5. PUT changes period and/or target → 200. PUT `{period: "WEEKLY"}` on `MONTHLY 20` → 400.
 6. DELETE → 200 and the goal is gone. PUT or DELETE an unknown id → 404.
-7. Deleting a habit removes its goal. Archiving a habit keeps it.
+7. Deleting a habit removes its goal.
 8. Any goals endpoint without a token → 401.
 
 **UI**: the verifier agent clicks through these with Playwright MCP. It saves a screenshot and records PASS/FAIL per scenario.
