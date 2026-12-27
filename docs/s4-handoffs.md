@@ -57,7 +57,8 @@ A blocked stage, incomplete evidence or changed lock pauses the workflow
 and saves the reason. The run writes `state.json` and, on success, a
 `review.md` under `runs/<spec-id>/workflow-<id>/`. Use the review summary to
 prepare the PR after checking the working tree. This initial command keeps
-the changes local and requires manual recovery after a paused run.
+the changes local. Add [`--open-pr`](s4-publication.md) at launch for automatic publication.
+Recovery after a pause and processing human review feedback remain manual.
 
 ### Role boundaries in the automated workflow
 

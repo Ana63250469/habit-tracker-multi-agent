@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { preparePR, publishPR } from "./s4-pr.mjs";
 import { spawnSync } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
 import fs from "node:fs";
@@ -35,10 +36,10 @@ function excerpt(file) {
 function main() {
   const { values } = parseArgs({
     options: { spec: { type: "string" }, model: { type: "string" }, budget: { type: "string" },
-      help: { type: "boolean" } },
+      "open-pr": { type: "boolean" }, help: { type: "boolean" } },
   });
   if (values.help) {
-    console.log("Usage: node scripts/orchestrate.mjs --spec specs/<id> [--model <name>] [--budget <usd-per-agent>]");
+    console.log("Usage: node scripts/orchestrate.mjs --spec specs/<id> [--open-pr] [--model <name>] [--budget <usd-per-agent>]");
     return;
   }
   const spec = values.spec?.replaceAll("\\", "/").replace(/\/$/, "");
@@ -55,6 +56,7 @@ function main() {
     throw new Error("Start from a dedicated feature branch.");
   }
   if (git("status", "--porcelain")) throw new Error("Start with a clean working tree.");
+  const target = values["open-pr"] ? preparePR(root, git, branch) : null;
   const state = {
     spec, specHash: specHash(), branch, baseCommit: git("rev-parse", "HEAD"),
     status: "running", reworkAttempts: 0, stages: [],
@@ -225,6 +227,16 @@ function main() {
         fs.writeFileSync(path.join(dir, "review.md"), body.join("\n") + "\n");
         state.status = "ready_for_review";
         save();
+        if (target) {
+          state.status = "publishing";
+          state.currentStage = "publish";
+          save();
+          publishPR({ root, git, state, dir, target, scenarios, save, appFingerprint });
+          state.status = "awaiting_human_review";
+          state.currentStage = "human_review";
+          save();
+          console.log("PR ready for human review:", state.prUrl);
+        }
         console.log(`Ready for human review: ${path.relative(root, path.join(dir, "review.md"))}`);
         return;
       }
