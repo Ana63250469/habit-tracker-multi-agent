@@ -1,0 +1,25 @@
+[32m✔ S4 handoff: verifier failure goes back to the implementer, second attempt passes [90m(591.665333ms)[39m[39m
+[32m✔ S4 handoff: failing tests go back to the implementer, second attempt passes [90m(481.030375ms)[39m[39m
+[32m✔ S4 handoff: workflow stops after two rework attempts [90m(731.561667ms)[39m[39m
+[32m✔ S4 handoff: workflow stops early when the same failure repeats without app changes [90m(539.589959ms)[39m[39m
+[32m✔ S4 handoff: tester questions about the spec stop the workflow [90m(162.201875ms)[39m[39m
+[32m✔ S4 handoff: an agent changing files outside its role stops the workflow [90m(232.076542ms)[39m[39m
+[32m✔ S4 handoff: a changed test lock stops the workflow [90m(244.375125ms)[39m[39m
+[32m✔ S4 handoff: a verifier that changes the app stops the workflow [90m(345.149ms)[39m[39m
+[32m✔ S4 publication: local [90m(893.357917ms)[39m[39m
+[32m✔ S4 publication: blocked [90m(753.37175ms)[39m[39m
+[32m✔ S4 publication: create [90m(1108.276084ms)[39m[39m
+[32m✔ S4 publication: existing [90m(1065.499125ms)[39m[39m
+[32m✔ S4 publication: offline [90m(1148.414208ms)[39m[39m
+[32m✔ S4 publication: key [90m(937.468625ms)[39m[39m
+[32m✔ S4 publication: pause [90m(892.672041ms)[39m[39m
+[32m✔ S4 publication: invalidBranch [90m(287.535875ms)[39m[39m
+[32m✔ S4 publication: noAuth [90m(413.115042ms)[39m[39m
+[34mℹ tests 17[39m
+[34mℹ suites 0[39m
+[34mℹ pass 17[39m
+[34mℹ fail 0[39m
+[34mℹ cancelled 0[39m
+[34mℹ skipped 0[39m
+[34mℹ todo 0[39m
+[34mℹ duration_ms 7547.719291[39m
