@@ -322,13 +322,16 @@ function runClaude({ prompt, settings, mcpConfig, model, budget, runDir, env }) 
     else args.push("--tools", "");
     if (model) args.push("--model", model);
 
+    // Auto memory off: no notes from earlier runs are loaded, and this run saves none for later runs.
+    const childEnv = { ...(env ?? process.env), CLAUDE_CODE_DISABLE_AUTO_MEMORY: "1" };
+
     const trace = fs.createWriteStream(path.join(runDir, "transcript.jsonl"));
     // On Windows `claude` is a .cmd shim and needs a shell; pass one quoted command string
     // (passing an args array together with shell:true is deprecated in Node).
     const stdio = ["pipe", "pipe", "inherit"];
     const child = IS_WIN
-      ? spawn(["claude", ...args.map((a) => `"${a}"`)].join(" "), { cwd: ROOT, shell: true, stdio, env })
-      : spawn("claude", args, { cwd: ROOT, stdio, env });
+      ? spawn(["claude", ...args.map((a) => `"${a}"`)].join(" "), { cwd: ROOT, shell: true, stdio, env: childEnv })
+      : spawn("claude", args, { cwd: ROOT, stdio, env: childEnv });
     child.stdin.end(prompt);
 
     let buf = "";
