@@ -1,6 +1,7 @@
 # Context map and agent boundaries
 
-Each agent gets only the context it needs and may change only its own part.
+Each agent gets role-specific context and may change only the files in its scope.
+Changes outside that scope are blocked by its permission file or detected after the run.
 Boundaries are enforced in three ways: the agent's permission file (`agents/settings/<agent>.json`),
 checks by the runner after the run, and the orchestrator's own checks.
 
@@ -14,10 +15,10 @@ checks by the runner after the run, and the orchestrator's own checks.
 
 ## Isolation between runs
 
-- Agents cannot run `git log` or `git show`, and `git diff` only shows their own uncommitted changes.
-  They cannot look at other branches, old runs or hidden tests through Git.
-- Every final run starts in a fresh clone with only its own branch and no tags (`--single-branch --no-tags`),
-  so earlier runs, the other variant and hidden evaluation tests are not on disk.
+- Git permissions restrict access to repository history. The implementer and baseline are explicitly
+  denied `git log` and `git show`, and may only run `git diff` and `git diff --stat` (their own uncommitted changes).
+- Every final run starts in a fresh single-branch clone without tags (`--single-branch --no-tags`),
+  so the other variant and the hidden evaluation tests are not on disk. This reduces cross-experiment contamination.
 - After a run its `runs/` folder is copied outside the repository before the clone is deleted.
 - Evaluation tests (hidden API tests, UI evaluation) are run after development, in a separate checkout.
 
@@ -25,5 +26,6 @@ checks by the runner after the run, and the orchestrator's own checks.
 
 - The role check compares files before and after a run. It is a check, not a sandbox.
 - Within one run, agents can read other files in the repository (for example `runs/`).
-  Fresh clones make sure that nothing from other runs is there.
+  Committed evidence from earlier specs of the same variant (for example SPEC-001 when running SPEC-002)
+  stays available, because the next spec builds on that branch.
 - Runs happen locally and synchronously, not in an isolated cloud environment.
