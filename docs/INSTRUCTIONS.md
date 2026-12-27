@@ -100,16 +100,22 @@ What happens:
 Results: `runs/<spec-id>/workflow-<id>/state.json` and `review.md`. Every agent call has its own folder
 next to it, with its report, checks and metrics.
 
-**The agents do not commit.** Their changes stay in your working tree. Read `review.md` (checks, UI results,
+**Automatic publication** is optional. On an `s4/...` branch with GitHub CLI authenticated,
+add `--open-pr` to the original command. After all checks pass, the workflow commits the app,
+pushes selected evidence and opens a draft PR to main or comments on an existing one.
+Review experiment PRs without merging them. See [publication instructions](s4-publication.md). Keep the local run
+folders separately for evaluation. Move untracked evidence outside the repo before another run.
+
+**Without `--open-pr` the agents do not commit.** Their changes stay in your working tree. Read `review.md` (checks, UI results,
 screenshots, open points), then commit, push and open a PR yourself:
 ```bash
-git add -A app runs
+git add -A app
 git commit -m "SPEC-001 via S4 workflow: ready for review"
 git push -u origin s4/spec-001-goals
 ```
 
 **If the workflow pauses** (`Paused: <reason>`), read the reason and the evidence in the workflow folder.
-Save the evidence if you need it, clean the working tree with `git stash push -u`, fix the cause and start again.
+If publication paused, inspect the saved commit and PR first. For earlier failures, save the evidence, clean the working tree with `git stash push -u`, fix the cause and start again.
 Test databases are reset automatically, so you do not need to delete them.
 
 The handoff rules are described in [s4-handoffs.md](s4-handoffs.md).
