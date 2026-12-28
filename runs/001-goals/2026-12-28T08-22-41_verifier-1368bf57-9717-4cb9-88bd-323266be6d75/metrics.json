@@ -1,0 +1,23 @@
+{
+  "run_id": "2026-12-28T08-22-41_verifier-1368bf57-9717-4cb9-88bd-323266be6d75",
+  "date": "2026-12-28T08:24:21.886Z",
+  "spec": "001-goals",
+  "agent": "verifier",
+  "attempt": 1,
+  "runner": "claude",
+  "model": "claude-opus-5-6",
+  "duration_s": 93,
+  "turns": 92,
+  "input_tokens": 28,
+  "output_tokens": 10910,
+  "cache_read_tokens": 558203,
+  "cache_write_tokens": 58117,
+  "cost_usd": "0.7949",
+  "agent_result": "ALL_PASS",
+  "agent_execution": "ok",
+  "ui_pass": 9,
+  "ui_fail": 0,
+  "verification": "ok",
+  "verification_evidence": "complete",
+  "total_tokens": 627258
+}
