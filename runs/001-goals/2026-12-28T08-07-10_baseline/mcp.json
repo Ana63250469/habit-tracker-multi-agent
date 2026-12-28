@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "playwright": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@playwright/mcp@0.0.84",
+        "--isolated",
+        "--output-dir",
+        "runs/001-goals/2026-12-28T08-07-10_baseline/screenshots",
+        "--viewport-size",
+        "1280,800"
+      ]
+    }
+  }
+}
