@@ -36,7 +36,7 @@ Progress and streaks are **not** part of this spec.
 | Rule                                   | UI message                              |
 | -------------------------------------- | --------------------------------------- |
 | target is empty or not a whole number  | `Enter a whole number`                  |
-| Weekly: target must be 1–7             | `Weekly goal must be between 1 and 7`   |
+| Weekly: target must be at least 1      | `Weekly goal must be at least 1`        |
 | Monthly: target must be 1–31           | `Monthly goal must be between 1 and 31` |
 
 The form uses `noValidate`, so these messages replace the browser's own validation messages.
@@ -71,7 +71,7 @@ Errors look like `{ data: null, error: { code, message } }`.
 | DELETE | `/api/goals/:id` | –                                  | 200 `{ success: true }`| 404 `GOAL_NOT_FOUND`                               |
 
 - `GET` returns all goals, including goals of archived habits.
-- For `PUT`, validation applies to the resulting goal. For example, `MONTHLY 20` changed to `{ period: "WEEKLY" }` returns 400.
+- For `PUT`, validation applies to the resulting goal. For example, `MONTHLY 20` changed to `{ targetCount: 40 }` returns 400.
 
 ## 6. Acceptance criteria
 
@@ -79,10 +79,10 @@ Errors look like `{ data: null, error: { code, message } }`.
 (vitest + supertest via the helpers in `app/server/tests/support/`, separate test DB).
 
 1. POST a valid weekly goal → 201; GET returns it.
-2. POST with target 0, 8, 2.5 or missing (weekly), or 0 or 32 (monthly) → 400. Boundaries 1, 7 and 31 → 201.
+2. POST with target 0, 2.5 or missing (weekly), or 0 or 32 (monthly) → 400. Boundaries 1 and 31 → 201.
 3. POST with an invalid or missing period → 400.
 4. POST for a non-existent habit → 404. POST for a habit that already has a goal → 409.
-5. PUT changes period and/or target → 200. PUT `{period: "WEEKLY"}` on `MONTHLY 20` → 400.
+5. PUT changes period and/or target → 200. PUT `{targetCount: 40}` on `MONTHLY 20` → 400.
 6. DELETE → 200 and the goal is gone. PUT or DELETE an unknown id → 404.
 7. Deleting a habit removes its goal. Archiving a habit keeps it.
 8. Any goals endpoint without a token → 401.
@@ -98,7 +98,7 @@ Seed data: user `test` / `test1234`; habits `Run` and `Read` (active) and `Old` 
 | UI3 | Reload the page                                                        | `Run` still shows `3 times per week`                  |
 | UI4 | `Run` → `Edit`                                                          | Form pre-filled with Weekly, 3                         |
 | UI5 | Change to Monthly, 12 → `Save`                                          | `12 times per month`                                  |
-| UI6 | `Read` → `Set goal` → Weekly, 8 → `Save`                                 | Error `Weekly goal must be between 1 and 7`; modal stays open |
+| UI6 | `Read` → `Set goal` → Monthly, 32 → `Save`                               | Error `Monthly goal must be between 1 and 31`; modal stays open |
 | UI7 | `Cancel`                                                                | `Read` still shows `No goal`                          |
 | UI8 | `Run` → `Remove` → OK                                                   | `Run` shows `No goal`                                 |
 | UI9 | Open Today, Week, Month and Habits                                      | All pages work as before; no console errors           |

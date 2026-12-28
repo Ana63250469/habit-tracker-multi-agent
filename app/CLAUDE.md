@@ -57,9 +57,9 @@ Express + TypeScript app with a layered architecture:
 - **`lib/`** — singletons: `prisma.ts` (Prisma client), `jwt.ts` (sign/verify helpers)
 - **`middleware/`** — `auth.ts` (JWT bearer token guard), `setupGuard.ts` (auto-creates user if `SETUP_USERNAME`/`SETUP_PASSWORD` env vars are set), `errorHandler.ts` (global error handler)
 - **`routes/`** → **`controllers/`** → **`services/`** — standard layered pattern; services hold all business logic and DB access
-- **`routes/index.ts`** — mounts `/auth`, `/habits`, `/entries` under `/api`
+- **`routes/index.ts`** — mounts `/auth`, `/habits`, `/entries`, `/goals` under `/api`
 
-Database is SQLite via Prisma. Schema has three models: `User`, `Habit`, `HabitEntry`. Entries store `date` as a plain string (not DateTime).
+Database is SQLite via Prisma. Schema has four models: `User`, `Habit`, `HabitEntry`, `Goal` (at most one per habit). Entries store `date` as a plain string (not DateTime).
 
 ### Client (`client/src/`)
 
