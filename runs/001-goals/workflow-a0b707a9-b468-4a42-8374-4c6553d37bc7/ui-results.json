@@ -1,0 +1,47 @@
+[
+  {
+    "id": "UI1",
+    "status": "PASS",
+    "screenshot": "runs/001-goals/2026-12-28T07-57-56_verifier-0c788e16-73e0-429f-b357-6e4417f79791/screenshots/UI1.png"
+  },
+  {
+    "id": "UI2",
+    "status": "PASS",
+    "screenshot": "runs/001-goals/2026-12-28T07-57-56_verifier-0c788e16-73e0-429f-b357-6e4417f79791/screenshots/UI2.png"
+  },
+  {
+    "id": "UI3",
+    "status": "PASS",
+    "screenshot": "runs/001-goals/2026-12-28T07-57-56_verifier-0c788e16-73e0-429f-b357-6e4417f79791/screenshots/UI3.png"
+  },
+  {
+    "id": "UI4",
+    "status": "PASS",
+    "screenshot": "runs/001-goals/2026-12-28T07-57-56_verifier-0c788e16-73e0-429f-b357-6e4417f79791/screenshots/UI4.png"
+  },
+  {
+    "id": "UI5",
+    "status": "PASS",
+    "screenshot": "runs/001-goals/2026-12-28T07-57-56_verifier-0c788e16-73e0-429f-b357-6e4417f79791/screenshots/UI5.png"
+  },
+  {
+    "id": "UI6",
+    "status": "PASS",
+    "screenshot": "runs/001-goals/2026-12-28T07-57-56_verifier-0c788e16-73e0-429f-b357-6e4417f79791/screenshots/UI6.png"
+  },
+  {
+    "id": "UI7",
+    "status": "PASS",
+    "screenshot": "runs/001-goals/2026-12-28T07-57-56_verifier-0c788e16-73e0-429f-b357-6e4417f79791/screenshots/UI7.png"
+  },
+  {
+    "id": "UI8",
+    "status": "PASS",
+    "screenshot": "runs/001-goals/2026-12-28T07-57-56_verifier-0c788e16-73e0-429f-b357-6e4417f79791/screenshots/UI8.png"
+  },
+  {
+    "id": "UI9",
+    "status": "PASS",
+    "screenshot": "runs/001-goals/2026-12-28T07-57-56_verifier-0c788e16-73e0-429f-b357-6e4417f79791/screenshots/UI9.png"
+  }
+]

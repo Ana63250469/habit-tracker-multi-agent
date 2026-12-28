@@ -1,0 +1,19 @@
+{
+  "run_id": "2026-12-28T07-53-30_orchestrator-825de222-3922-4cc8-b509-4c049ca4320e",
+  "date": "2026-12-28T07:53:39.637Z",
+  "spec": "001-goals",
+  "agent": "orchestrator",
+  "attempt": 1,
+  "runner": "claude",
+  "model": "claude-opus-5-6",
+  "duration_s": 8,
+  "turns": 1,
+  "input_tokens": 2,
+  "output_tokens": 874,
+  "cache_read_tokens": 649,
+  "cache_write_tokens": 6382,
+  "cost_usd": "0.0687",
+  "agent_result": "START_TESTER",
+  "agent_execution": "ok",
+  "total_tokens": 7907
+}
