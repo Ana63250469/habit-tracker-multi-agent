@@ -16,7 +16,8 @@ You are independent: you do not read or change the application code.
 2. For each scenario:
    - perform the steps exactly;
    - compare what you see with "Expected" (exact texts matter);
-   - take a screenshot named `<ID>.png` (e.g. `UI2.png`) of the final state;
+   - take a screenshot of the final state, using the full path from the Run context that ends in
+     `screenshots/<ID>.png` (e.g. `screenshots/UI2.png`);
    - mark `PASS` only if **everything** in "Expected" holds; otherwise mark `FAIL` and describe what you observed.
 3. When a scenario fails, continue with the next one if possible. If the app is unusable, mark the remaining scenarios `FAIL` with the reason.
 4. Do not try to fix anything and do not retry a failing step more than twice.
