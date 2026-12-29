@@ -1,6 +1,6 @@
 import { Prisma } from "@prisma/client";
 import { z } from "zod";
-import type { CalendarPeriods, DateRange } from "../lib/calendar";
+import { getPreviousPeriod, type CalendarPeriods, type DateRange } from "../lib/calendar";
 import { prisma } from "../lib/prisma";
 
 export const goalPeriodSchema = z.enum(["WEEKLY", "MONTHLY"]);
@@ -32,15 +32,54 @@ export async function listGoals() {
   return prisma.goal.findMany({ orderBy: { createdAt: "asc" } });
 }
 
-/** Number of entries per habit in one period, for active habits whose goal uses that period. */
-async function countEntries(period: GoalPeriod, { start, end }: DateRange) {
+interface DayCount {
+  date: string;
+  count: number;
+}
+
+/**
+ * Number of entries per habit and day up to the end of the selected period, newest day first,
+ * for active habits whose goal uses that period.
+ */
+async function countEntriesByDay(period: GoalPeriod, { end }: DateRange) {
   const groups = await prisma.habitEntry.groupBy({
-    by: ["habitId"],
+    by: ["habitId", "date"],
     // Dates are stored as YYYY-MM-DD strings, so comparing strings compares calendar dates
-    where: { date: { gte: start, lte: end }, habit: { archived: false, goal: { period } } },
+    where: { date: { lte: end }, habit: { archived: false, goal: { period } } },
     _count: { _all: true },
+    orderBy: { date: "desc" },
   });
-  return new Map(groups.map((group) => [group.habitId, group._count._all]));
+  const daysByHabit = new Map<string, DayCount[]>();
+  for (const { habitId, date, _count } of groups) {
+    const day = { date, count: _count._all };
+    const days = daysByHabit.get(habitId);
+    if (days) days.push(day);
+    else daysByHabit.set(habitId, [day]);
+  }
+  return daysByHabit;
+}
+
+/**
+ * Counts the entries in the selected period and the consecutive periods that met the target.
+ * Only the selected period may miss the target without ending the streak.
+ * `days` must be sorted newest first and must not contain days after the selected period.
+ */
+function summarizeEntries(days: DayCount[], period: GoalPeriod, selected: DateRange, targetCount: number) {
+  let next = 0;
+  const countSince = (start: string) => {
+    let count = 0;
+    for (; next < days.length && days[next].date >= start; next++) count += days[next].count;
+    return count;
+  };
+
+  const completedCount = countSince(selected.start);
+  let streakCount = completedCount >= targetCount ? 1 : 0;
+  let range = getPreviousPeriod(period, selected);
+  while (range && countSince(range.start) >= targetCount) {
+    streakCount++;
+    range = getPreviousPeriod(period, range);
+  }
+  return { completedCount, streakCount };
 }
 
 export async function getProgress(periods: CalendarPeriods) {
@@ -48,15 +87,16 @@ export async function getProgress(periods: CalendarPeriods) {
     where: { habit: { archived: false } },
     orderBy: [{ habit: { sortOrder: "asc" } }, { habit: { createdAt: "asc" } }, { habit: { id: "asc" } }],
   });
-  const counts = {
-    WEEKLY: await countEntries("WEEKLY", periods.WEEKLY),
-    MONTHLY: await countEntries("MONTHLY", periods.MONTHLY),
+  const entryDays = {
+    WEEKLY: await countEntriesByDay("WEEKLY", periods.WEEKLY),
+    MONTHLY: await countEntriesByDay("MONTHLY", periods.MONTHLY),
   };
 
   return goals.map((goal) => {
     const period = goalPeriodSchema.parse(goal.period);
     const { targetCount } = goal;
-    const completedCount = counts[period].get(goal.habitId) ?? 0;
+    const days = entryDays[period].get(goal.habitId) ?? [];
+    const { completedCount, streakCount } = summarizeEntries(days, period, periods[period], targetCount);
     return {
       goalId: goal.id,
       habitId: goal.habitId,
@@ -69,6 +109,7 @@ export async function getProgress(periods: CalendarPeriods) {
       // Multiply first, so floating-point division cannot push a whole percentage below its value
       percentage: Math.min(100, Math.floor((completedCount * 100) / targetCount)),
       achieved: completedCount >= targetCount,
+      streakCount,
     };
   });
 }

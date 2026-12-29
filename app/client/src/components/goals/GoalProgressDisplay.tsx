@@ -7,13 +7,14 @@ interface GoalProgressDisplayProps {
 }
 
 export function GoalProgressDisplay({ habit, progress }: GoalProgressDisplayProps) {
-  const { completedCount, targetCount, period, periodStart, periodEnd, percentage, achieved } = progress;
+  const { completedCount, targetCount, period, periodStart, periodEnd, percentage, achieved, streakCount } = progress;
+  const unit = period === "WEEKLY" ? "week" : "month";
 
   return (
     <div data-testid={`goal-progress-${habit.id}`} className="basis-full min-w-0 flex flex-col gap-1.5">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 text-xs">
         <p className="text-zinc-700 dark:text-zinc-300">
-          {`${completedCount} of ${targetCount} completed this ${period === "WEEKLY" ? "week" : "month"}`}
+          {`${completedCount} of ${targetCount} completed this ${unit}`}
         </p>
         <p data-testid={`goal-progress-period-${habit.id}`} className="text-zinc-500 dark:text-zinc-400">
           {`${periodStart} – ${periodEnd}`}
@@ -33,6 +34,9 @@ export function GoalProgressDisplay({ habit, progress }: GoalProgressDisplayProp
           style={{ width: `${percentage}%` }}
         />
       </div>
+      <p data-testid={`goal-streak-${habit.id}`} className="text-xs text-zinc-700 dark:text-zinc-300">
+        {`Streak: ${streakCount} ${streakCount === 1 ? unit : `${unit}s`}`}
+      </p>
       {achieved && (
         <p data-testid={`goal-achieved-${habit.id}`} className="text-xs font-medium text-green-700 dark:text-green-400">
           Goal reached

@@ -49,3 +49,10 @@ export function getCalendarPeriods(value: string): CalendarPeriods | null {
   const month = toRange(monthStart, monthEnd);
   return week && month ? { WEEKLY: week, MONTHLY: month } : null;
 }
+
+/** Returns the week or month immediately before the given one, or null before the year 0001. */
+export function getPreviousPeriod(period: keyof CalendarPeriods, { start }: DateRange): DateRange | null {
+  const lastDay = toCalendarDate(new Date(new Date(`${start}T00:00:00.000Z`).getTime() - DAY_MS));
+  const periods = lastDay ? getCalendarPeriods(lastDay) : null;
+  return periods ? periods[period] : null;
+}

@@ -42,6 +42,7 @@ export interface GoalProgress {
   remainingCount: number;
   percentage: number;
   achieved: boolean;
+  streakCount: number;
 }
 
 export interface ApiResponse<T> {

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { getCalendarPeriods } from "../../src/lib/calendar";
+import { getCalendarPeriods, getPreviousPeriod } from "../../src/lib/calendar";
 
 describe("getCalendarPeriods", () => {
   it.each([
@@ -32,5 +32,24 @@ describe("getCalendarPeriods", () => {
     "2026-11-24\n",
   ])("rejects %j", (date) => {
     expect(getCalendarPeriods(date)).toBeNull();
+  });
+});
+
+describe("getPreviousPeriod", () => {
+  it.each([
+    ["WEEKLY", "2026-11-24", "2026-11-16", "2026-11-22"],
+    ["WEEKLY", "2027-01-04", "2026-12-28", "2027-01-03"],
+    ["WEEKLY", "2028-03-06", "2028-02-28", "2028-03-05"],
+    ["WEEKLY", "0001-01-08", "0001-01-01", "0001-01-07"],
+    ["MONTHLY", "2028-03-31", "2028-02-01", "2028-02-29"],
+    ["MONTHLY", "2027-03-31", "2027-02-01", "2027-02-28"],
+    ["MONTHLY", "2027-01-15", "2026-12-01", "2026-12-31"],
+    ["MONTHLY", "0100-01-01", "0099-12-01", "0099-12-31"],
+  ] as const)("the %s period before the one with %s is %s to %s", (period, date, start, end) => {
+    expect(getPreviousPeriod(period, getCalendarPeriods(date)![period])).toEqual({ start, end });
+  });
+
+  it.each(["WEEKLY", "MONTHLY"] as const)("no %s period precedes 0001-01-01", (period) => {
+    expect(getPreviousPeriod(period, getCalendarPeriods("0001-01-01")![period])).toBeNull();
   });
 });

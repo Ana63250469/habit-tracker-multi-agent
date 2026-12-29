@@ -1,0 +1,42 @@
+[
+  {
+    "id": "UI1",
+    "status": "PASS",
+    "screenshot": "runs/003-streaks/2026-12-29T23-24-00_verifier-999af00e-835f-4f30-869d-d51c490ff9a4/screenshots/UI1.png"
+  },
+  {
+    "id": "UI2",
+    "status": "PASS",
+    "screenshot": "runs/003-streaks/2026-12-29T23-24-00_verifier-999af00e-835f-4f30-869d-d51c490ff9a4/screenshots/UI2.png"
+  },
+  {
+    "id": "UI3",
+    "status": "PASS",
+    "screenshot": "runs/003-streaks/2026-12-29T23-24-00_verifier-999af00e-835f-4f30-869d-d51c490ff9a4/screenshots/UI3.png"
+  },
+  {
+    "id": "UI4",
+    "status": "PASS",
+    "screenshot": "runs/003-streaks/2026-12-29T23-24-00_verifier-999af00e-835f-4f30-869d-d51c490ff9a4/screenshots/UI4.png"
+  },
+  {
+    "id": "UI5",
+    "status": "PASS",
+    "screenshot": "runs/003-streaks/2026-12-29T23-24-00_verifier-999af00e-835f-4f30-869d-d51c490ff9a4/screenshots/UI5.png"
+  },
+  {
+    "id": "UI6",
+    "status": "PASS",
+    "screenshot": "runs/003-streaks/2026-12-29T23-24-00_verifier-999af00e-835f-4f30-869d-d51c490ff9a4/screenshots/UI6.png"
+  },
+  {
+    "id": "UI7",
+    "status": "PASS",
+    "screenshot": "runs/003-streaks/2026-12-29T23-24-00_verifier-999af00e-835f-4f30-869d-d51c490ff9a4/screenshots/UI7.png"
+  },
+  {
+    "id": "UI8",
+    "status": "PASS",
+    "screenshot": "runs/003-streaks/2026-12-29T23-24-00_verifier-999af00e-835f-4f30-869d-d51c490ff9a4/screenshots/UI8.png"
+  }
+]
