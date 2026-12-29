@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from "express";
 import { z } from "zod";
 import * as goalsService from "../services/goals.service";
+import * as goalProgressService from "../services/goalProgress.service";
 
 const createSchema = z.object({
   habitId: z.string().min(1),
@@ -12,6 +13,8 @@ const updateSchema = z.object({
   period: goalsService.periodSchema.optional(),
   targetCount: goalsService.targetCountSchema.optional(),
 });
+
+const progressQuerySchema = z.object({ date: goalProgressService.progressDateSchema });
 
 function handleError(err: unknown, res: Response, next: NextFunction) {
   if (err instanceof z.ZodError) {
@@ -31,6 +34,16 @@ export async function list(_req: Request, res: Response, next: NextFunction) {
     res.json({ data: goals, error: null });
   } catch (err) {
     next(err);
+  }
+}
+
+export async function progress(req: Request, res: Response, next: NextFunction) {
+  try {
+    const { date } = progressQuerySchema.parse(req.query);
+    const data = await goalProgressService.getGoalProgress(date);
+    res.json({ data, error: null });
+  } catch (err) {
+    handleError(err, res, next);
   }
 }
 

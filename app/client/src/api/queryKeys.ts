@@ -11,6 +11,10 @@ export const queryKeys = {
   goals: {
     all: ["goals"] as const,
   },
+  goalProgress: {
+    all: ["goalProgress"] as const,
+    byDate: (date: string) => ["goalProgress", { date }] as const,
+  },
   auth: {
     me: ["auth", "me"] as const,
     status: ["auth", "status"] as const,

@@ -18,6 +18,17 @@ export const toISODate = (date: Date): string => format(date, "yyyy-MM-dd");
 
 /** Parse a YYYY-MM-DD string without UTC offset issues */
 export const fromISODate = (s: string): Date => parseISO(s);
+
+/** Last date whose Monday–Sunday week ends within year 9999 */
+export const MAX_PROGRESS_DATE = "9999-12-26";
+
+/** Same rule as the progress API: a real YYYY-MM-DD date whose week and month stay within years 0001–9999 */
+export const isValidProgressDate = (s: string): boolean => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s) || s < "0001-01-01" || s > MAX_PROGRESS_DATE) return false;
+  const date = new Date(`${s}T00:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === s;
+};
+
 export const formatDisplayDate = (date: Date): string => format(date, "MMMM d, yyyy");
 export const formatShortDate = (date: Date): string => format(date, "MMM d");
 export const formatDayOfWeek = (date: Date): string => format(date, "EEE");

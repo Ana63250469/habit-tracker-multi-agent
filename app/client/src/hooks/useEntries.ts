@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import * as entriesApi from "../api/entries";
 import { queryKeys } from "../api/queryKeys";
+import { refreshGoalProgress } from "./useGoalProgress";
 
 export function useTodayEntries() {
   return useQuery({
@@ -23,6 +24,7 @@ export function useCreateEntry() {
     mutationFn: entriesApi.createEntry,
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: queryKeys.entries.all });
+      void refreshGoalProgress(qc);
     },
   });
 }
@@ -34,6 +36,7 @@ export function useUpdateEntry() {
       entriesApi.updateEntry(id, data),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: queryKeys.entries.all });
+      void refreshGoalProgress(qc);
     },
   });
 }
@@ -44,6 +47,7 @@ export function useDeleteEntry() {
     mutationFn: entriesApi.deleteEntry,
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: queryKeys.entries.all });
+      void refreshGoalProgress(qc);
     },
   });
 }
