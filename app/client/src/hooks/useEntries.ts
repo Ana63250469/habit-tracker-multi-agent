@@ -23,6 +23,7 @@ export function useCreateEntry() {
     mutationFn: entriesApi.createEntry,
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: queryKeys.entries.all });
+      qc.invalidateQueries({ queryKey: queryKeys.goalProgress.all });
     },
   });
 }
@@ -34,6 +35,7 @@ export function useUpdateEntry() {
       entriesApi.updateEntry(id, data),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: queryKeys.entries.all });
+      qc.invalidateQueries({ queryKey: queryKeys.goalProgress.all });
     },
   });
 }
@@ -44,6 +46,7 @@ export function useDeleteEntry() {
     mutationFn: entriesApi.deleteEntry,
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: queryKeys.entries.all });
+      qc.invalidateQueries({ queryKey: queryKeys.goalProgress.all });
     },
   });
 }

@@ -1,8 +1,13 @@
 import { apiClient } from "./client";
-import type { Goal, GoalPeriod } from "../types";
+import type { Goal, GoalPeriod, GoalProgress } from "../types";
 
 export async function listGoals(): Promise<Goal[]> {
   const res = await apiClient.get<{ data: Goal[] }>("/goals");
+  return res.data.data;
+}
+
+export async function getGoalProgress(date: string, signal?: AbortSignal): Promise<GoalProgress[]> {
+  const res = await apiClient.get<{ data: GoalProgress[] }>("/goals/progress", { params: { date }, signal });
   return res.data.data;
 }
 

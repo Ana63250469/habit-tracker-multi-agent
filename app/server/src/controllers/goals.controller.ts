@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from "express";
 import { z } from "zod";
+import { getCalendarPeriods } from "../lib/calendar";
 import * as goalsService from "../services/goals.service";
 
 const createSchema = z.object({ habitId: z.string().min(1) }).and(goalsService.goalValuesSchema);
@@ -9,11 +10,39 @@ const updateSchema = z.object({
   targetCount: goalsService.goalTargetSchema.optional(),
 });
 
+const INVALID_DATE_MESSAGE = "Enter a valid date in YYYY-MM-DD format";
+
+/** Turns the reference date into the week and month that contain it. */
+const progressQuerySchema = z.object({
+  date: z.string().transform((value, ctx) => {
+    const periods = getCalendarPeriods(value);
+    if (!periods) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: INVALID_DATE_MESSAGE });
+      return z.NEVER;
+    }
+    return periods;
+  }),
+});
+
 export async function list(_req: Request, res: Response, next: NextFunction) {
   try {
     const goals = await goalsService.listGoals();
     res.json({ data: goals, error: null });
   } catch (err) {
+    next(err);
+  }
+}
+
+export async function progress(req: Request, res: Response, next: NextFunction) {
+  try {
+    const { date: periods } = progressQuerySchema.parse(req.query);
+    const items = await goalsService.getProgress(periods);
+    res.json({ data: items, error: null });
+  } catch (err) {
+    if (err instanceof z.ZodError) {
+      res.status(400).json({ data: null, error: { code: "VALIDATION_ERROR", message: INVALID_DATE_MESSAGE } });
+      return;
+    }
     next(err);
   }
 }

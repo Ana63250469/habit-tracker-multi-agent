@@ -1,5 +1,6 @@
 import { Prisma } from "@prisma/client";
 import { z } from "zod";
+import type { CalendarPeriods, DateRange } from "../lib/calendar";
 import { prisma } from "../lib/prisma";
 
 export const goalPeriodSchema = z.enum(["WEEKLY", "MONTHLY"]);
@@ -20,6 +21,7 @@ export const goalValuesSchema = z
     }
   });
 
+type GoalPeriod = z.infer<typeof goalPeriodSchema>;
 type GoalValues = z.infer<typeof goalValuesSchema>;
 
 function isPrismaError(err: unknown, code: string) {
@@ -28,6 +30,47 @@ function isPrismaError(err: unknown, code: string) {
 
 export async function listGoals() {
   return prisma.goal.findMany({ orderBy: { createdAt: "asc" } });
+}
+
+/** Number of entries per habit in one period, for active habits whose goal uses that period. */
+async function countEntries(period: GoalPeriod, { start, end }: DateRange) {
+  const groups = await prisma.habitEntry.groupBy({
+    by: ["habitId"],
+    // Dates are stored as YYYY-MM-DD strings, so comparing strings compares calendar dates
+    where: { date: { gte: start, lte: end }, habit: { archived: false, goal: { period } } },
+    _count: { _all: true },
+  });
+  return new Map(groups.map((group) => [group.habitId, group._count._all]));
+}
+
+export async function getProgress(periods: CalendarPeriods) {
+  const goals = await prisma.goal.findMany({
+    where: { habit: { archived: false } },
+    orderBy: [{ habit: { sortOrder: "asc" } }, { habit: { createdAt: "asc" } }, { habit: { id: "asc" } }],
+  });
+  const counts = {
+    WEEKLY: await countEntries("WEEKLY", periods.WEEKLY),
+    MONTHLY: await countEntries("MONTHLY", periods.MONTHLY),
+  };
+
+  return goals.map((goal) => {
+    const period = goalPeriodSchema.parse(goal.period);
+    const { targetCount } = goal;
+    const completedCount = counts[period].get(goal.habitId) ?? 0;
+    return {
+      goalId: goal.id,
+      habitId: goal.habitId,
+      period,
+      targetCount,
+      periodStart: periods[period].start,
+      periodEnd: periods[period].end,
+      completedCount,
+      remainingCount: Math.max(targetCount - completedCount, 0),
+      // Multiply first, so floating-point division cannot push a whole percentage below its value
+      percentage: Math.min(100, Math.floor((completedCount * 100) / targetCount)),
+      achieved: completedCount >= targetCount,
+    };
+  });
 }
 
 export async function createGoal(data: { habitId: string } & GoalValues) {
