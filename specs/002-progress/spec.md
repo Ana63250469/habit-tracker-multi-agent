@@ -112,8 +112,9 @@ Register `/progress` before any route that could interpret `progress` as a goal 
 
 `date` is required and must be a single valid calendar date in `YYYY-MM-DD` format.
 
-Accept years from `0001` to `9999` only when the complete containing week or month
-also has boundaries within that range. Otherwise return the validation error below.
+Accept years from `0001` to `9999` only. Also reject a date whose Monday–Sunday week or calendar
+month extends outside that range, for example `9999-12-31`, whose week ends in year 10000.
+This check does not depend on the user's goals. Such dates return the validation error below.
 
 Reject:
 
