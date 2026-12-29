@@ -53,6 +53,7 @@ describe("goal progress API", () => {
         remainingCount: 1,
         percentage: 66,
         achieved: false,
+        streakCount: 0,
       },
     ]);
   });

@@ -1,0 +1,3 @@
+[     156ms] [INFO] %cDownload the React DevTools for a better development experience: https://reactjs.org/link/react-devtools font-weight:bold @ http://localhost:5173/node_modules/.vite/deps/chunk-SBMUTHWB.js?v=5acce6de:21608
+[   11757ms] [ERROR] Failed to load resource: the server responded with a status of 500 (Internal Server Error) @ http://localhost:5173/api/goals/progress?date=2026-10-10:0
+[   13069ms] [ERROR] Failed to load resource: the server responded with a status of 500 (Internal Server Error) @ http://localhost:5173/api/goals/progress?date=2026-10-10:0

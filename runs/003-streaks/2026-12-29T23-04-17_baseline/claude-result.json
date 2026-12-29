@@ -1,0 +1,163 @@
+{
+  "duration_api_ms": 133146,
+  "stop_reason": "end_turn",
+  "total_cost_usd": 1.2503688,
+  "usage": {
+    "input_tokens": 32,
+    "cache_creation_input_tokens": 86326,
+    "cache_read_input_tokens": 1004264,
+    "output_tokens": 17939,
+    "output_tokens_details": {
+      "thinking_tokens": 1795
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 86326,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 517,
+        "cache_read_input_tokens": 93569,
+        "cache_creation_input_tokens": 2380,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 2380
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-opus-5-6": {
+      "inputTokens": 32,
+      "outputTokens": 17939,
+      "cacheReadInputTokens": 1004264,
+      "cacheCreationInputTokens": 86326,
+      "webSearchRequests": 0,
+      "costUSD": 1.2503688,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 1795,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 86326,
+      "canonicalModel": "claude-opus-5-6",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [
+    {
+      "tool_name": "Bash",
+      "tool_use_id": "toolu_01Rr9tKb6dMQqNCy8JnWdsr3",
+      "tool_input": {
+        "command": "cat specs/003-streaks/spec.md app/CLAUDE.md; git ls-files app | grep -v -E 'png|svg|lock'; find runs/003-streaks; git show --stat e5d6b45 | cat",
+        "description": "Show spec, app docs and file list"
+      }
+    },
+    {
+      "tool_name": "Bash",
+      "tool_use_id": "toolu_017om7yR9PBPAXjPFNLXbHqd",
+      "tool_input": {
+        "command": "git ls-files app agents",
+        "description": "List tracked app and agent files"
+      }
+    },
+    {
+      "tool_name": "Bash",
+      "tool_use_id": "toolu_01S1gZDBw6u4wtoqSatfhZQk",
+      "tool_input": {
+        "command": "curl -s -m 3 http://localhost:3000/api/health",
+        "description": "Confirm the old server is stopped"
+      }
+    },
+    {
+      "tool_name": "Bash",
+      "tool_use_id": "toolu_019qgn3nZCYbV1F6UL1ohNqK",
+      "tool_input": {
+        "command": "git status --short",
+        "description": "List changed files"
+      }
+    }
+  ],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 62,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "The Goals page now shows a streak for every active habit with a goal, such as `Streak: 2 weeks` or `Streak: 1 month`. The server calculates it on request and returns it as `streakCount` from the existing progress endpoint. There are no schema, migration or dependency changes.\n\n| Check | Result |\n| --- | --- |\n| SPEC-001 and SPEC-002 tests (plus 2 harness tests) | 53 passed |\n| New SPEC-003 tests | 11 passed |\n| Build | Succeeds |\n| UI1–UI8 in the browser | All passed, one screenshot each |\n\n- **Discarded browser run:** in the first run my check script logged one entry in the wrong week. I fixed the script and reran every scenario on a fresh database. The app itself needed no fixes.\n- **Existing test changed:** one SPEC-002 test compares the whole progress item, so I added `streakCount: 0` to its expected value.\n- **Query change:** progress and streak now come from one query that reads each goal habit's history up to the end of the selected period. It replaces the separate week and month counts.\n- **Test independence:** I wrote the new tests myself after the implementation, so they are not independent acceptance tests.\n- **Leftover folders:** starting the app twice left `runs/baseline-app-ZEf3wt` and `runs/baseline-app-uhGQ4G`, which I did not delete.\n\nThe full report is in `runs/003-streaks/2026-12-29T23-04-17_baseline/report.md`.\n\nRESULT: IMPLEMENTED",
+  "ttft_ms": 2182,
+  "type": "result",
+  "duration_ms": 168422,
+  "tool_calls": {
+    "refused": {
+      "read_only": 3,
+      "sent": 0,
+      "may_change": 1
+    },
+    "not_refused": {
+      "read_only": 26,
+      "sent": 0,
+      "may_change": 30
+    }
+  },
+  "ttft_stream_ms": 1214,
+  "time_to_request_ms": 107,
+  "first_content_frame_ms": 1215,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+    "claude-opus-5-6": {
+      "inputTokens": 32,
+      "outputTokens": 17939,
+      "cacheReadInputTokens": 1004264,
+      "cacheCreationInputTokens": 86326,
+      "webSearchRequests": 0,
+      "costUSD": 1.2503688,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 1795,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 86326,
+      "canonicalModel": "claude-opus-5-6",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "written_at": "2026-12-29T23:07:07.423Z"
+}

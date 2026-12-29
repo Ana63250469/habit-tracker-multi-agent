@@ -42,6 +42,8 @@ export interface GoalProgress {
   remainingCount: number;
   percentage: number;
   achieved: boolean;
+  /** Consecutive weeks or months (see `period`) that met the target. */
+  streakCount: number;
 }
 
 export interface ApiResponse<T> {
