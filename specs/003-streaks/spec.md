@@ -1,6 +1,6 @@
 # SPEC-003: Goal Streaks
 
-**Status:** Draft · **App:** `app/` (React + Express + Prisma/SQLite)  
+**Status:** Ready · **App:** `app/` (React + Express + Prisma/SQLite)  
 **Depends on:** SPEC-001 Habit Goals and SPEC-002 Goal Progress
 
 ## 1. Goal
