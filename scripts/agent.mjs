@@ -463,7 +463,9 @@ async function main() {
     "\n## Run context",
     agent !== "explore" ? `- Spec: \`${specFile}\` (spec id: \`${specId}\`)` : "",
     `- Run directory (write your report and outputs here): \`${rel(runDir)}/\``,
-    usesBrowser ? `- Screenshots are saved by Playwright MCP into \`${rel(runDir)}/screenshots/\`` : "",
+    usesBrowser
+      ? `- Save every screenshot with the full path \`${rel(runDir)}/screenshots/<ID>.png\` as its file name. A shorter name such as \`UI1.png\` or \`screenshots/UI1.png\` is saved relative to the repository root, outside the run directory.`
+      : "",
     `- Git branch: \`${branch}\``,
     args.feedback
       ? `\n## Workflow context and handoff\n\n${fs.readFileSync(path.resolve(args.feedback), "utf8")}`
