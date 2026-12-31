@@ -22,7 +22,11 @@ export function useUpdateHabit() {
   return useMutation({
     mutationFn: ({ id, data }: { id: string; data: Parameters<typeof habitsApi.updateHabit>[1] }) =>
       habitsApi.updateHabit(id, data),
-    onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.habits.all }),
+    onSuccess: () => {
+      // Restoring an archived habit adds its goal back to the progress results
+      qc.invalidateQueries({ queryKey: queryKeys.goalProgress.all });
+      return qc.invalidateQueries({ queryKey: queryKeys.habits.all });
+    },
   });
 }
 

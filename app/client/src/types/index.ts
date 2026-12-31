@@ -20,6 +20,31 @@ export interface HabitEntry {
   habit: Habit;
 }
 
+export type GoalPeriod = "WEEKLY" | "MONTHLY";
+
+export interface Goal {
+  id: string;
+  habitId: string;
+  period: GoalPeriod;
+  targetCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface GoalProgress {
+  goalId: string;
+  habitId: string;
+  period: GoalPeriod;
+  targetCount: number;
+  periodStart: string;
+  periodEnd: string;
+  completedCount: number;
+  remainingCount: number;
+  percentage: number;
+  achieved: boolean;
+  streakCount: number;
+}
+
 export interface ApiResponse<T> {
   data: T;
   error: null;
